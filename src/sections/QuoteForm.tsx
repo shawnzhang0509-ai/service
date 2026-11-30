@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,6 +15,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { submitToGoogleSheet } from '@/lib/submitForm';
 import { uploadVideoInChunks } from '@/lib/uploadVideo';
 import SitePhotoUpload from '@/components/quote/SitePhotoUpload';
+import { estimate, formatRange } from '@/lib/estimate';
 
 /** Values stored by service detail controls (matches rendered input types). */
 type ServiceDetailValue = string | number | string[];
@@ -44,6 +45,7 @@ export default function QuoteForm({ catId, formFields }: QuoteFormProps) {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [sitePhoto, setSitePhoto] = useState<SitePhotoPayload | null>(null);
+  const price = useMemo(() => estimate(catId, formData, t), [catId, formData, t]);
 
   const handleFieldChange = (name: string, value: ServiceDetailValue) => {
     setFormData((prev) => {
@@ -86,7 +88,7 @@ export default function QuoteForm({ catId, formFields }: QuoteFormProps) {
       await submitToGoogleSheet({
         type: 'quote',
         category: catId,
-        fields: formData,
+        fields: price ? { ...formData, estimate: formatRange(price) } : formData,
         contact: contactInfo,
         createdAt: new Date().toISOString(),
         sitePhoto: sitePhotoPayload,
@@ -203,6 +205,11 @@ export default function QuoteForm({ catId, formFields }: QuoteFormProps) {
             <CheckCircle className="w-10 h-10 text-teal-600" />
           </div>
           <h2 className="text-2xl font-bold text-gray-900 mb-2">{t('quote_success_title')}</h2>
+          {price && (
+            <p className="text-lg text-gray-900 mb-4">
+              {t('est_title')}: <strong className="text-teal-700">{formatRange(price)}</strong>
+            </p>
+          )}
           <p className="text-gray-500 mb-6 max-w-md mx-auto">
             {t('quote_success_desc')} <strong className="text-teal-700">{t('quote_success_hours')}</strong> {t('quote_success_tip')}
           </p>
@@ -249,6 +256,25 @@ export default function QuoteForm({ catId, formFields }: QuoteFormProps) {
           ))}
         </CardContent>
       </Card>
+
+      {catId === 'cleaning' && (
+        <Card className="border-teal-200 bg-teal-50 shadow-sm">
+          <CardContent className="p-5">
+            <p className="text-sm font-semibold text-teal-800 flex items-center gap-2">
+              <DollarSign className="w-4 h-4" />
+              {t('est_title')}
+            </p>
+            {price ? (
+              <>
+                <p className="text-3xl font-bold text-teal-700 mt-1">{formatRange(price)}</p>
+                <p className="text-xs text-teal-800/80 mt-1">{t('est_note')}</p>
+              </>
+            ) : (
+              <p className="text-sm text-teal-800/80 mt-1">{t('est_need_more')}</p>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       <Card className="border-gray-100 shadow-sm">
         <CardHeader className="pb-4">
