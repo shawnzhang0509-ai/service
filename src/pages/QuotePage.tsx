@@ -384,7 +384,7 @@ export default function QuotePage() {
     <div className="flex h-dvh flex-col bg-gray-50">
       <header className="shrink-0 border-b border-gray-200 bg-white">
         <div className="mx-auto flex h-14 max-w-2xl items-center justify-between px-4">
-          <Link to="/" className="flex items-center gap-2">
+          <Link to="/home" className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-teal-500 to-cyan-600">
               <Wrench className="h-4 w-4 text-white" />
             </div>

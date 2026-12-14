@@ -9,12 +9,12 @@ export default function Header() {
   const location = useLocation();
   const { lang, setLang, t } = useLanguage();
 
-  const isHome = location.pathname === '/';
+  const isHome = location.pathname === '/home';
 
   const scrollToSection = (id: string) => {
     setMobileOpen(false);
     if (!isHome) {
-      window.location.href = `/#${id}`;
+      window.location.href = `/home#${id}`;
       return;
     }
     const el = document.getElementById(id);
@@ -31,7 +31,7 @@ export default function Header() {
     <header className="sticky top-0 z-50 w-full bg-white/95 backdrop-blur-sm border-b border-gray-100 shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
-          <Link to="/" className="flex items-center gap-2 group">
+          <Link to="/home" className="flex items-center gap-2 group">
             <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-teal-500 to-cyan-600 flex items-center justify-center shadow-md group-hover:shadow-lg transition-shadow">
               <Wrench className="w-5 h-5 text-white" />
             </div>

@@ -12,7 +12,7 @@ export default function Footer() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-10">
           <div className="col-span-2 lg:col-span-1">
-            <Link to="/" className="flex items-center gap-2 mb-4">
+            <Link to="/home" className="flex items-center gap-2 mb-4">
               <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-teal-500 to-cyan-600 flex items-center justify-center">
                 <Wrench className="w-5 h-5 text-white" />
               </div>
@@ -44,7 +44,7 @@ export default function Footer() {
           <div>
             <h3 className="text-white font-semibold mb-4">{t('footer_links')}</h3>
             <ul className="space-y-3 sm:space-y-2 text-sm">
-              <li><Link to="/" className="hover:text-teal-400 transition-colors">{t('footer_home')}</Link></li>
+              <li><Link to="/home" className="hover:text-teal-400 transition-colors">{t('footer_home')}</Link></li>
               <li><Link to="/quote" className="hover:text-teal-400 transition-colors">{t('footer_quote')}</Link></li>
               <li><Link to="/provider" className="hover:text-teal-400 transition-colors">{t('footer_provider')}</Link></li>
               <li><span className="hover:text-teal-400 transition-colors cursor-pointer">{t('footer_about')}</span></li>
