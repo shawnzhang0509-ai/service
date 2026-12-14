@@ -1,7 +1,6 @@
 import type { ServiceCategory, FormField } from '@/types';
 
-// Raw form field definitions using translation keys
-const rawFormFields: Record<string, Array<{
+export interface FieldSpec {
   name: string;
   labelKey: string;
   type: FormField['type'];
@@ -13,7 +12,10 @@ const rawFormFields: Record<string, Array<{
   max?: number;
   step?: number;
   visibleWhen?: FormField['visibleWhen'];
-}>> = {
+}
+
+// Raw form field definitions using translation keys
+const rawFormFields: Record<string, FieldSpec[]> = {
   fence: [
     { name: 'fenceType', labelKey: 'fl_fence_type', type: 'select', optionKeys: ['opt_wooden','opt_metal','opt_pvc','opt_concrete','opt_other'], required: true },
     { name: 'serviceType', labelKey: 'fl_service_type', type: 'select', optionKeys: ['opt_new_install','opt_partial','opt_full','opt_heighten','opt_other'], required: true },
@@ -148,6 +150,11 @@ const baseCategories = [
   { id: 'moving', nameKey: 'cat_moving', image: '/moving-service.jpg', icon: 'Truck', color: 'text-indigo-700', bgColor: 'bg-indigo-50', averagePrice: '$150-800', unitKey: 'unit_job' },
   { id: 'furniture', nameKey: 'cat_furniture', image: '/furniture-service.jpg', icon: 'Sofa', color: 'text-rose-700', bgColor: 'bg-rose-50', averagePrice: '$50-150', unitKey: 'unit_item' },
 ];
+
+/** Untranslated field definitions (option values stay as translation keys). */
+export function getFieldSpecs(catId: string): FieldSpec[] {
+  return rawFormFields[catId] ?? [];
+}
 
 // Helper to translate fields using a t function
 export function getTranslatedFields(catId: string, t: (key: string) => string): FormField[] {
