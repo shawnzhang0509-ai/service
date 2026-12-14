@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router'
+import { Routes, Route, useLocation } from 'react-router'
 import { Analytics } from '@vercel/analytics/react'
 import Home from './pages/Home'
 import QuotePage from './pages/QuotePage'
@@ -7,9 +7,11 @@ import Header from './sections/Header'
 import Footer from './sections/Footer'
 
 export default function App() {
+  // The quote chat is a full-screen page of its own, without the site chrome.
+  const bare = useLocation().pathname === '/quote'
   return (
     <div className="min-h-screen bg-white">
-      <Header />
+      {!bare && <Header />}
       <main>
         <Routes>
           <Route path="/" element={<Home />} />
@@ -17,7 +19,7 @@ export default function App() {
           <Route path="/provider" element={<ProviderPage />} />
         </Routes>
       </main>
-      <Footer />
+      {!bare && <Footer />}
       <Analytics />
     </div>
   )
