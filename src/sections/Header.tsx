@@ -76,39 +76,41 @@ export default function Header() {
           </div>
 
           <button
-            className="md:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
+            className="md:hidden -mr-2 p-3 rounded-lg hover:bg-gray-100 transition-colors"
             onClick={() => setMobileOpen(!mobileOpen)}
+            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={mobileOpen}
           >
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
         </div>
       </div>
 
       {mobileOpen && (
-        <div className="md:hidden bg-white border-t border-gray-100 px-4 py-4 space-y-2 shadow-lg">
-          <Button variant="ghost" className="w-full justify-start" onClick={() => scrollToSection('services')}>
+        <div className="md:hidden bg-white border-t border-gray-100 px-4 py-4 space-y-2 shadow-lg max-h-[calc(100dvh-4rem)] overflow-y-auto">
+          <Button variant="ghost" className="w-full justify-start h-12 text-base" onClick={() => scrollToSection('services')}>
             {t('nav_services')}
           </Button>
-          <Button variant="ghost" className="w-full justify-start" onClick={() => scrollToSection('value-prop')}>
+          <Button variant="ghost" className="w-full justify-start h-12 text-base" onClick={() => scrollToSection('value-prop')}>
             {t('nav_why')}
           </Button>
-          <Link to="/provider" onClick={() => setMobileOpen(false)}>
-            <Button variant="ghost" className="w-full justify-start">
+          <Button asChild variant="ghost" className="w-full justify-start h-12 text-base">
+            <Link to="/provider" onClick={() => setMobileOpen(false)}>
               {t('nav_provider')}
-            </Button>
-          </Link>
+            </Link>
+          </Button>
           <button
             onClick={() => { toggleLang(); setMobileOpen(false); }}
-            className="flex items-center gap-2 w-full px-4 py-3 text-sm font-semibold text-white bg-gray-900 hover:bg-teal-600 rounded-full transition-colors"
+            className="flex items-center justify-center gap-2 w-full h-12 px-4 text-base font-semibold text-white bg-gray-900 hover:bg-teal-600 rounded-full transition-colors"
           >
             <Globe className="w-4 h-4" />
             {lang === 'en' ? '切换到 中文' : 'Switch to English'}
           </button>
-          <Link to="/quote" onClick={() => setMobileOpen(false)}>
-            <Button className="w-full bg-gradient-to-r from-teal-600 to-cyan-600 text-white font-semibold">
+          <Button asChild className="w-full h-12 text-base bg-gradient-to-r from-teal-600 to-cyan-600 text-white font-semibold">
+            <Link to="/quote" onClick={() => setMobileOpen(false)}>
               {t('nav_quote')}
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         </div>
       )}
     </header>

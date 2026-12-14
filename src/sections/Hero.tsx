@@ -34,39 +34,39 @@ export default function Hero() {
   const { t } = useLanguage();
 
   return (
-    <section className="relative min-h-[680px] flex items-center overflow-hidden">
+    <section className="relative sm:min-h-[680px] flex items-center overflow-hidden">
       <div className="absolute inset-0 z-0">
         <img src="/hero-bg.jpg" alt="NZ Home Services" className="w-full h-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/60 to-black/40" />
       </div>
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 w-full">
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16 sm:py-20 w-full">
         <div className="max-w-3xl">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-teal-500/20 backdrop-blur-sm border border-teal-400/30 text-teal-300 text-sm font-medium mb-6">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-teal-500/20 backdrop-blur-sm border border-teal-400/30 text-teal-300 text-xs sm:text-sm font-medium mb-5 sm:mb-6">
             <ShieldCheck className="w-4 h-4" />
             {t('hero_badge')}
           </div>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-[1.15] mb-5">
+          <h1 className="text-[2rem] sm:text-5xl lg:text-6xl font-bold text-white leading-[1.15] mb-5">
             {t('hero_title1')}<br />
             <span className="bg-gradient-to-r from-teal-300 to-cyan-300 bg-clip-text text-transparent">
               {t('hero_title2')}
             </span>
           </h1>
 
-          <p className="text-lg sm:text-xl text-gray-300 mb-8 leading-relaxed max-w-2xl">
+          <p className="text-base sm:text-xl text-gray-300 mb-7 sm:mb-8 leading-relaxed max-w-2xl">
             {t('hero_subtitle')}
           </p>
 
-          <div className="flex flex-wrap gap-4 mb-12">
-            <Link to="/quote">
-              <Button size="lg" className="bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-400 hover:to-cyan-400 text-white shadow-xl hover:shadow-2xl transition-all px-8 text-base font-semibold h-12">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-4 mb-10 sm:mb-12">
+            <Link to="/quote" className="w-full sm:w-auto">
+              <Button size="lg" className="w-full sm:w-auto bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-400 hover:to-cyan-400 text-white shadow-xl hover:shadow-2xl transition-all px-8 text-base font-semibold h-12">
                 {t('hero_cta1')}
                 <ArrowRight className="ml-2 w-5 h-5" />
               </Button>
             </Link>
-            <Link to="/provider">
-              <Button size="lg" variant="outline" className="border-white/40 text-white hover:bg-white/15 backdrop-blur-sm px-8 text-base font-semibold h-12 bg-white/5">
+            <Link to="/provider" className="w-full sm:w-auto">
+              <Button size="lg" variant="outline" className="w-full sm:w-auto border-white/40 text-white hover:bg-white/15 backdrop-blur-sm px-8 text-base font-semibold h-12 bg-white/5">
                 {t('hero_cta2')}
               </Button>
             </Link>

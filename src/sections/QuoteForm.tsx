@@ -114,7 +114,7 @@ export default function QuoteForm({ catId, formFields }: QuoteFormProps) {
         );
       case 'number':
         return (
-          <Input type="number" placeholder={field.placeholder} value={value || ''}
+          <Input type="number" inputMode="decimal" placeholder={field.placeholder} value={value || ''}
             onChange={(e) => handleFieldChange(field.name, e.target.value)}
             className="w-full" min={field.min} max={field.max} />
         );
@@ -141,14 +141,14 @@ export default function QuoteForm({ catId, formFields }: QuoteFormProps) {
               const list = Array.isArray(value) ? value : [];
               const checked = list.includes(opt);
               return (
-                <div key={opt} className="flex items-center space-x-2">
-                  <Checkbox id={`${field.name}-${opt}`} checked={checked}
+                <div key={opt} className={`flex items-center gap-3 rounded-lg border ${checked ? 'border-teal-500 bg-teal-50/50' : 'border-gray-200'}`}>
+                  <Checkbox id={`${field.name}-${opt}`} checked={checked} className="ml-3"
                     onCheckedChange={(checked) => {
                       const current = Array.isArray(value) ? value : [];
                       if (checked) handleFieldChange(field.name, [...current, opt]);
                       else handleFieldChange(field.name, current.filter((v: string) => v !== opt));
                     }} />
-                  <Label htmlFor={`${field.name}-${opt}`} className="text-sm font-normal cursor-pointer">{opt}</Label>
+                  <Label htmlFor={`${field.name}-${opt}`} className="flex-1 py-3 pr-3 text-sm font-normal cursor-pointer">{opt}</Label>
                 </div>
               );
             })}
@@ -159,9 +159,9 @@ export default function QuoteForm({ catId, formFields }: QuoteFormProps) {
         return (
           <RadioGroup value={radioVal} onValueChange={(v) => handleFieldChange(field.name, v)} className="space-y-2">
             {field.options?.map((opt) => (
-              <div key={opt} className="flex items-center space-x-2">
-                <RadioGroupItem value={opt} id={`${field.name}-${opt}`} />
-                <Label htmlFor={`${field.name}-${opt}`} className="text-sm font-normal cursor-pointer">{opt}</Label>
+              <div key={opt} className={`flex items-center gap-3 rounded-lg border ${radioVal === opt ? 'border-teal-500 bg-teal-50/50' : 'border-gray-200'}`}>
+                <RadioGroupItem value={opt} id={`${field.name}-${opt}`} className="ml-3" />
+                <Label htmlFor={`${field.name}-${opt}`} className="flex-1 py-3 pr-3 text-sm font-normal cursor-pointer">{opt}</Label>
               </div>
             ))}
           </RadioGroup>
@@ -200,7 +200,7 @@ export default function QuoteForm({ catId, formFields }: QuoteFormProps) {
   if (submitted) {
     return (
       <Card className="border-0 shadow-lg">
-        <CardContent className="p-10 text-center">
+        <CardContent className="p-6 sm:p-10 text-center">
           <div className="w-20 h-20 rounded-full bg-gradient-to-br from-teal-100 to-cyan-100 flex items-center justify-center mx-auto mb-6">
             <CheckCircle className="w-10 h-10 text-teal-600" />
           </div>
@@ -235,7 +235,7 @@ export default function QuoteForm({ catId, formFields }: QuoteFormProps) {
     <form onSubmit={handleSubmit} className="space-y-6">
       <Card className="border-gray-100 shadow-sm">
         <CardHeader className="pb-4">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Badge variant="outline" className="border-current uppercase">{catId}</Badge>
             <CardTitle className="text-xl">{t('quote_service_details')}</CardTitle>
           </div>
@@ -290,7 +290,7 @@ export default function QuoteForm({ catId, formFields }: QuoteFormProps) {
               <Label className="text-sm font-semibold text-gray-800 mb-2 block">
                 {t('quote_name')} <span className="text-red-500">*</span>
               </Label>
-              <Input placeholder={t('ph_name')} value={contactInfo.name}
+              <Input autoComplete="name" placeholder={t('ph_name')} value={contactInfo.name}
                 onChange={(e) => handleContactChange('name', e.target.value)} required />
             </div>
             <div>
@@ -299,7 +299,7 @@ export default function QuoteForm({ catId, formFields }: QuoteFormProps) {
               </Label>
               <div className="relative">
                 <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <Input placeholder={t('ph_phone')} value={contactInfo.phone}
+                <Input type="tel" inputMode="tel" autoComplete="tel" placeholder={t('ph_phone')} value={contactInfo.phone}
                   onChange={(e) => handleContactChange('phone', e.target.value)} className="pl-10" required />
               </div>
             </div>
@@ -309,7 +309,7 @@ export default function QuoteForm({ catId, formFields }: QuoteFormProps) {
               <Label className="text-sm font-semibold text-gray-800 mb-2 block">{t('quote_email')}</Label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <Input type="email" placeholder={t('ph_email')} value={contactInfo.email}
+                <Input type="email" autoComplete="email" placeholder={t('ph_email')} value={contactInfo.email}
                   onChange={(e) => handleContactChange('email', e.target.value)} className="pl-10" />
               </div>
             </div>
@@ -319,7 +319,7 @@ export default function QuoteForm({ catId, formFields }: QuoteFormProps) {
               </Label>
               <div className="relative">
                 <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <Input placeholder={t('ph_location')} value={contactInfo.location}
+                <Input autoComplete="address-level2" placeholder={t('ph_location')} value={contactInfo.location}
                   onChange={(e) => handleContactChange('location', e.target.value)} className="pl-10" required />
               </div>
             </div>
@@ -338,7 +338,7 @@ export default function QuoteForm({ catId, formFields }: QuoteFormProps) {
               <Label className="text-sm font-semibold text-gray-800 mb-2 block">{t('quote_budget')}</Label>
               <div className="relative">
                 <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <Input placeholder={t('ph_budget')} value={contactInfo.budget}
+                <Input inputMode="decimal" placeholder={t('ph_budget')} value={contactInfo.budget}
                   onChange={(e) => handleContactChange('budget', e.target.value)} className="pl-10" />
               </div>
             </div>
@@ -371,7 +371,7 @@ export default function QuoteForm({ catId, formFields }: QuoteFormProps) {
 
       <div className="flex flex-col sm:flex-row sm:items-center gap-4">
         <Button type="submit" size="lg" disabled={submitting}
-          className="bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white shadow-lg hover:shadow-xl transition-all px-8 disabled:opacity-70">
+          className="w-full sm:w-auto h-12 sm:h-10 text-base sm:text-sm bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white shadow-lg hover:shadow-xl transition-all px-8 disabled:opacity-70">
           <Send className="w-5 h-5 mr-2" />
           {uploadProgress !== null
             ? `${t('quote_site_photo_uploading_video')} ${uploadProgress}%`

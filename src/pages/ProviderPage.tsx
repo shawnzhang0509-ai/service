@@ -36,9 +36,9 @@ export default function ProviderPage() {
   if (submitted) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-20">
           <Card className="border-0 shadow-xl">
-            <CardContent className="p-10 text-center">
+            <CardContent className="p-6 sm:p-10 text-center">
               <div className="w-20 h-20 rounded-full bg-gradient-to-br from-teal-100 to-cyan-100 flex items-center justify-center mx-auto mb-6">
                 <CheckCircle className="w-10 h-10 text-teal-600" />
               </div>
@@ -68,14 +68,14 @@ export default function ProviderPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <div className="bg-gradient-to-r from-teal-700 to-cyan-700 text-white py-16">
+      <div className="bg-gradient-to-r from-teal-700 to-cyan-700 text-white py-10 sm:py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
             <div>
               <Badge className="mb-4 bg-white/20 text-white border-0">{t('provider_recruiting')}</Badge>
-              <h1 className="text-3xl sm:text-4xl font-bold mb-4">{t('provider_title')}<br />{t('provider_subtitle')}</h1>
-              <p className="text-teal-100 text-lg leading-relaxed mb-6">{t('provider_desc')}</p>
-              <div className="flex flex-wrap gap-4">
+              <h1 className="text-2xl sm:text-4xl font-bold mb-4">{t('provider_title')}<br />{t('provider_subtitle')}</h1>
+              <p className="text-teal-100 text-base sm:text-lg leading-relaxed mb-6">{t('provider_desc')}</p>
+              <div className="flex flex-wrap gap-2 sm:gap-4">
                 <div className="flex items-center gap-2 bg-white/10 rounded-lg px-4 py-2">
                   <Users className="w-5 h-5 text-teal-300" />
                   <span className="text-sm">500+ {t('provider_stat1')}</span>
@@ -113,17 +113,17 @@ export default function ProviderPage() {
         </div>
       </div>
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         <form onSubmit={handleSubmit} className="space-y-8">
-          <div className="flex items-center gap-4 mb-8">
-            <div className={`flex items-center gap-2 px-4 py-2 rounded-full ${step >= 1 ? 'bg-teal-600 text-white' : 'bg-gray-200 text-gray-500'}`}>
+          <div className="flex items-center gap-2 sm:gap-4 mb-6 sm:mb-8">
+            <div className={`flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full shrink-0 ${step >= 1 ? 'bg-teal-600 text-white' : 'bg-gray-200 text-gray-500'}`}>
               <span className="font-bold">1</span>
               <span className="text-sm">{t('provider_step1')}</span>
             </div>
             <div className="h-0.5 flex-1 bg-gray-200 rounded">
               <div className={`h-full bg-teal-600 rounded transition-all ${step >= 2 ? 'w-full' : 'w-0'}`} />
             </div>
-            <div className={`flex items-center gap-2 px-4 py-2 rounded-full ${step >= 2 ? 'bg-teal-600 text-white' : 'bg-gray-200 text-gray-500'}`}>
+            <div className={`flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full shrink-0 ${step >= 2 ? 'bg-teal-600 text-white' : 'bg-gray-200 text-gray-500'}`}>
               <span className="font-bold">2</span>
               <span className="text-sm">{t('provider_step2')}</span>
             </div>
@@ -141,13 +141,13 @@ export default function ProviderPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Label className="text-sm font-semibold mb-2 block">{t('provider_name')} <span className="text-red-500">*</span></Label>
-                    <Input placeholder={t('provider_name_ph')} required />
+                    <Input autoComplete="name" placeholder={t('provider_name_ph')} required />
                   </div>
                   <div>
                     <Label className="text-sm font-semibold mb-2 block">{t('provider_mobile')} <span className="text-red-500">*</span></Label>
                     <div className="relative">
                       <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                      <Input placeholder={t('ph_phone')} className="pl-10" required />
+                      <Input type="tel" inputMode="tel" autoComplete="tel" placeholder={t('ph_phone')} className="pl-10" required />
                     </div>
                   </div>
                 </div>
@@ -156,7 +156,7 @@ export default function ProviderPage() {
                     <Label className="text-sm font-semibold mb-2 block">{t('provider_email')} <span className="text-red-500">*</span></Label>
                     <div className="relative">
                       <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                      <Input type="email" placeholder={t('ph_email')} className="pl-10" required />
+                      <Input type="email" autoComplete="email" placeholder={t('ph_email')} className="pl-10" required />
                     </div>
                   </div>
                   <div>
@@ -171,7 +171,7 @@ export default function ProviderPage() {
                   <div>
                     <Label className="text-sm font-semibold mb-2 block">{t('provider_exp')}</Label>
                     <Select>
-                      <SelectTrigger><SelectValue placeholder={t('opt_select')} /></SelectTrigger>
+                      <SelectTrigger className="w-full"><SelectValue placeholder={t('opt_select')} /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="1-3">{t('exp_1_3')}</SelectItem>
                         <SelectItem value="3-5">{t('exp_3_5')}</SelectItem>
@@ -183,7 +183,7 @@ export default function ProviderPage() {
                   <div>
                     <Label className="text-sm font-semibold mb-2 block">{t('provider_insurance')}</Label>
                     <Select>
-                      <SelectTrigger><SelectValue placeholder={t('opt_select')} /></SelectTrigger>
+                      <SelectTrigger className="w-full"><SelectValue placeholder={t('opt_select')} /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="yes">{t('ins_public')}</SelectItem>
                         <SelectItem value="no">{t('ins_none')}</SelectItem>
@@ -198,7 +198,7 @@ export default function ProviderPage() {
                   <Textarea placeholder={t('provider_profile_ph')} className="min-h-[100px]" />
                 </div>
                 <div className="flex justify-end">
-                  <Button type="button" onClick={() => setStep(2)} className="bg-gradient-to-r from-teal-600 to-cyan-600 text-white">
+                  <Button type="button" onClick={() => { setStep(2); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="w-full sm:w-auto h-12 sm:h-9 text-base sm:text-sm bg-gradient-to-r from-teal-600 to-cyan-600 text-white">
                     {t('provider_step2')} &rarr;
                   </Button>
                 </div>
@@ -219,9 +219,11 @@ export default function ProviderPage() {
                     {baseCategories.map((cat) => (
                       <div key={cat.id}
                         className={`border-2 rounded-xl p-4 cursor-pointer transition-all ${selectedCategories.includes(cat.id) ? 'border-teal-500 bg-teal-50' : 'border-gray-200 hover:border-gray-300'}`}
+                        role="checkbox" aria-checked={selectedCategories.includes(cat.id)} tabIndex={0}
+                        onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleCategory(cat.id); } }}
                         onClick={() => toggleCategory(cat.id)}>
                         <div className="flex items-center gap-3">
-                          <Checkbox checked={selectedCategories.includes(cat.id)} onCheckedChange={() => toggleCategory(cat.id)} />
+                          <Checkbox checked={selectedCategories.includes(cat.id)} tabIndex={-1} className="pointer-events-none" />
                           <div className={`w-10 h-10 rounded-lg ${cat.bgColor} flex items-center justify-center ${cat.color}`}>
                             <span className="text-sm font-bold">{t(cat.nameKey).charAt(0)}</span>
                           </div>
@@ -248,9 +250,9 @@ export default function ProviderPage() {
                     <Label className="text-sm font-semibold mb-2 block">{t('provider_licence_type')}</Label>
                     <div className="space-y-2">
                       {['lic_elec', 'lic_plumb', 'lic_lbp', 'lic_none', 'opt_other'].map((key) => (
-                        <div key={key} className="flex items-center space-x-2">
+                        <div key={key} className="flex items-center gap-3">
                           <Checkbox id={`license-${key}`} />
-                          <Label htmlFor={`license-${key}`} className="text-sm font-normal cursor-pointer">{t(key)}</Label>
+                          <Label htmlFor={`license-${key}`} className="flex-1 py-2 text-sm font-normal cursor-pointer">{t(key)}</Label>
                         </div>
                       ))}
                     </div>
@@ -287,7 +289,7 @@ export default function ProviderPage() {
                     <div>
                       <Label className="text-sm font-semibold mb-2 block">{t('provider_work_hours')}</Label>
                       <Select>
-                        <SelectTrigger><SelectValue placeholder={t('opt_select')} /></SelectTrigger>
+                        <SelectTrigger className="w-full"><SelectValue placeholder={t('opt_select')} /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="weekday">{t('provider_weekday')}</SelectItem>
                           <SelectItem value="weekend">{t('provider_weekend')}</SelectItem>
@@ -300,12 +302,12 @@ export default function ProviderPage() {
                 </CardContent>
               </Card>
 
-              <div className="flex items-center justify-between">
-                <Button type="button" variant="outline" onClick={() => setStep(1)}>
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
+                <Button type="button" variant="outline" onClick={() => setStep(1)} className="w-full sm:w-auto h-12 sm:h-9">
                   {t('provider_back')}
                 </Button>
                 <Button type="submit" size="lg"
-                  className="bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white shadow-lg px-8"
+                  className="w-full sm:w-auto h-12 sm:h-10 text-base sm:text-sm bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white shadow-lg px-8"
                   disabled={selectedCategories.length === 0}>
                   <CheckCircle className="w-5 h-5 mr-2" />
                   {t('provider_submit')}
