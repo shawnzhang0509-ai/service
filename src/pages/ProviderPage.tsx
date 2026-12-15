@@ -4,22 +4,92 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { baseCategories } from '@/data/services';
+import { submitToGoogleSheet } from '@/lib/submitForm';
+import { compressImageFile } from '@/lib/compressImage';
+import type { SitePhotoSubmitPayload } from '@/types';
 import {
   UserPlus, Briefcase, MapPin, Phone, Mail, Award,
-  FileText, CheckCircle, Upload, Star, Users, TrendingUp,
+  FileText, CheckCircle, Upload, Star, Users, TrendingUp, Check,
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
+
+const FILE_MAX_BYTES = 8 * 1024 * 1024;
+
+const EMPTY_FORM = {
+  name: '', phone: '', email: '', area: '', experience: '', insurance: '', profile: '',
+  detail: '', serviceArea: '', workHours: '',
+};
+
+const EXPERIENCE_KEYS: Record<string, string> = { '1-3': 'exp_1_3', '3-5': 'exp_3_5', '5-10': 'exp_5_10', '10+': 'exp_10' };
+const INSURANCE_KEYS: Record<string, string> = { yes: 'ins_public', no: 'ins_none', applying: 'ins_applying' };
+const HOURS_KEYS: Record<string, string> = {
+  weekday: 'provider_weekday', weekend: 'provider_weekend', evening: 'provider_evening', anytime: 'provider_anytime',
+};
+const LICENCE_KEYS = ['lic_elec', 'lic_plumb', 'lic_lbp', 'lic_none', 'opt_other'];
+
+function readAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+async function toUpload(file: File): Promise<SitePhotoSubmitPayload> {
+  if (file.type.startsWith('image/')) {
+    const img = await compressImageFile(file);
+    return { base64: img.base64, mimeType: img.mimeType, fileName: img.fileName };
+  }
+  return { base64: await readAsBase64(file), mimeType: file.type, fileName: file.name };
+}
+
+/** Looks like a checkbox; the row around it is the real control (role="checkbox"). */
+function TickBox({ checked }: { checked: boolean }) {
+  return (
+    <span aria-hidden className={`size-4 shrink-0 rounded-[4px] border flex items-center justify-center ${checked ? 'bg-primary border-primary text-primary-foreground' : 'border-input bg-white'}`}>
+      {checked && <Check className="size-3.5" />}
+    </span>
+  );
+}
 
 export default function ProviderPage() {
   const { t } = useLanguage();
   const [step, setStep] = useState(1);
   const [submitted, setSubmitted] = useState(false);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [licences, setLicences] = useState<string[]>([]);
+  const [file, setFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState(false);
+
+  const set = (key: keyof typeof EMPTY_FORM) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
+  const onText = (key: keyof typeof EMPTY_FORM) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set(key)(e.target.value);
+
+  const toggleLicence = (key: string) => {
+    setLicences((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
+  };
+
+  const pickFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const picked = e.target.files?.[0] ?? null;
+    e.target.value = '';
+    if (!picked) return;
+    const ok = (picked.type.startsWith('image/') || picked.type === 'application/pdf') && picked.size <= FILE_MAX_BYTES;
+    setFileError(!ok);
+    setFile(ok ? picked : null);
+  };
+
+  const reset = () => {
+    setSubmitted(false); setStep(1); setSelectedCategories([]);
+    setForm(EMPTY_FORM); setLicences([]); setFile(null); setFileError(false); setSendError(false);
+  };
 
   const toggleCategory = (catId: string) => {
     setSelectedCategories((prev) =>
@@ -27,10 +97,43 @@ export default function ProviderPage() {
     );
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const label = (keys: Record<string, string>, value: string) => (keys[value] ? t(keys[value]) : '');
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (sending || selectedCategories.length === 0) return;
+    setSending(true);
+    setSendError(false);
+    try {
+      await submitToGoogleSheet({
+        type: 'provider',
+        category: selectedCategories.join(', '),
+        createdAt: new Date().toISOString(),
+        fields: {
+          categories: selectedCategories.map((id) => {
+            const cat = baseCategories.find((c) => c.id === id);
+            return cat ? t(cat.nameKey) : id;
+          }),
+          experience: label(EXPERIENCE_KEYS, form.experience),
+          insurance: label(INSURANCE_KEYS, form.insurance),
+          licences: licences.map((k) => t(k)),
+          serviceDetail: form.detail,
+          serviceArea: form.serviceArea,
+          workHours: label(HOURS_KEYS, form.workHours),
+        },
+        contact: {
+          name: form.name, phone: form.phone, email: form.email, location: form.area,
+          preferredDate: '', budget: '', notes: form.profile,
+        },
+        sitePhoto: file ? await toUpload(file) : undefined,
+      });
+      setSubmitted(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch {
+      setSendError(true);
+    } finally {
+      setSending(false);
+    }
   };
 
   if (submitted) {
@@ -55,7 +158,7 @@ export default function ProviderPage() {
                   <li>{t('provider_step_active')}</li>
                 </ol>
               </div>
-              <Button onClick={() => { setSubmitted(false); setStep(1); setSelectedCategories([]); }}
+              <Button onClick={reset}
                 className="bg-gradient-to-r from-teal-600 to-cyan-600 text-white">
                 {t('provider_success_home')}
               </Button>
@@ -141,13 +244,13 @@ export default function ProviderPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Label className="text-sm font-semibold mb-2 block">{t('provider_name')} <span className="text-red-500">*</span></Label>
-                    <Input autoComplete="name" placeholder={t('provider_name_ph')} required />
+                    <Input autoComplete="name" placeholder={t('provider_name_ph')} value={form.name} onChange={onText('name')} required />
                   </div>
                   <div>
                     <Label className="text-sm font-semibold mb-2 block">{t('provider_mobile')} <span className="text-red-500">*</span></Label>
                     <div className="relative">
                       <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                      <Input type="tel" inputMode="tel" autoComplete="tel" placeholder={t('ph_phone')} className="pl-10" required />
+                      <Input type="tel" inputMode="tel" autoComplete="tel" placeholder={t('ph_phone')} className="pl-10" value={form.phone} onChange={onText('phone')} required />
                     </div>
                   </div>
                 </div>
@@ -156,21 +259,21 @@ export default function ProviderPage() {
                     <Label className="text-sm font-semibold mb-2 block">{t('provider_email')} <span className="text-red-500">*</span></Label>
                     <div className="relative">
                       <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                      <Input type="email" autoComplete="email" placeholder={t('ph_email')} className="pl-10" required />
+                      <Input type="email" autoComplete="email" placeholder={t('ph_email')} className="pl-10" value={form.email} onChange={onText('email')} required />
                     </div>
                   </div>
                   <div>
                     <Label className="text-sm font-semibold mb-2 block">{t('provider_area')} <span className="text-red-500">*</span></Label>
                     <div className="relative">
                       <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                      <Input placeholder={t('ph_location')} className="pl-10" required />
+                      <Input placeholder={t('ph_location')} className="pl-10" value={form.area} onChange={onText('area')} required />
                     </div>
                   </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Label className="text-sm font-semibold mb-2 block">{t('provider_exp')}</Label>
-                    <Select>
+                    <Select value={form.experience} onValueChange={set('experience')}>
                       <SelectTrigger className="w-full"><SelectValue placeholder={t('opt_select')} /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="1-3">{t('exp_1_3')}</SelectItem>
@@ -182,7 +285,7 @@ export default function ProviderPage() {
                   </div>
                   <div>
                     <Label className="text-sm font-semibold mb-2 block">{t('provider_insurance')}</Label>
-                    <Select>
+                    <Select value={form.insurance} onValueChange={set('insurance')}>
                       <SelectTrigger className="w-full"><SelectValue placeholder={t('opt_select')} /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="yes">{t('ins_public')}</SelectItem>
@@ -195,10 +298,10 @@ export default function ProviderPage() {
                 <Separator />
                 <div>
                   <Label className="text-sm font-semibold mb-2 block">{t('provider_profile')}</Label>
-                  <Textarea placeholder={t('provider_profile_ph')} className="min-h-[100px]" />
+                  <Textarea placeholder={t('provider_profile_ph')} className="min-h-[100px]" value={form.profile} onChange={onText('profile')} />
                 </div>
                 <div className="flex justify-end">
-                  <Button type="button" onClick={() => { setStep(2); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="w-full sm:w-auto h-12 sm:h-9 text-base sm:text-sm bg-gradient-to-r from-teal-600 to-cyan-600 text-white">
+                  <Button type="button" onClick={(e) => { if (!e.currentTarget.form?.reportValidity()) return; setStep(2); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="w-full sm:w-auto h-12 sm:h-9 text-base sm:text-sm bg-gradient-to-r from-teal-600 to-cyan-600 text-white">
                     {t('provider_step2')} &rarr;
                   </Button>
                 </div>
@@ -223,7 +326,7 @@ export default function ProviderPage() {
                         onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleCategory(cat.id); } }}
                         onClick={() => toggleCategory(cat.id)}>
                         <div className="flex items-center gap-3">
-                          <Checkbox checked={selectedCategories.includes(cat.id)} tabIndex={-1} className="pointer-events-none" />
+                          <TickBox checked={selectedCategories.includes(cat.id)} />
                           <div className={`w-10 h-10 rounded-lg ${cat.bgColor} flex items-center justify-center ${cat.color}`}>
                             <span className="text-sm font-bold">{t(cat.nameKey).charAt(0)}</span>
                           </div>
@@ -249,10 +352,13 @@ export default function ProviderPage() {
                   <div>
                     <Label className="text-sm font-semibold mb-2 block">{t('provider_licence_type')}</Label>
                     <div className="space-y-2">
-                      {['lic_elec', 'lic_plumb', 'lic_lbp', 'lic_none', 'opt_other'].map((key) => (
-                        <div key={key} className="flex items-center gap-3">
-                          <Checkbox id={`license-${key}`} />
-                          <Label htmlFor={`license-${key}`} className="flex-1 py-2 text-sm font-normal cursor-pointer">{t(key)}</Label>
+                      {LICENCE_KEYS.map((key) => (
+                        <div key={key} id={`license-${key}`} className="flex items-center gap-3 py-2 cursor-pointer"
+                          role="checkbox" aria-checked={licences.includes(key)} tabIndex={0}
+                          onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleLicence(key); } }}
+                          onClick={() => toggleLicence(key)}>
+                          <TickBox checked={licences.includes(key)} />
+                          <span className="flex-1 text-sm">{t(key)}</span>
                         </div>
                       ))}
                     </div>
@@ -260,11 +366,22 @@ export default function ProviderPage() {
                   <Separator />
                   <div>
                     <Label className="text-sm font-semibold mb-2 block">{t('provider_upload')}</Label>
-                    <div className="border-2 border-dashed border-gray-200 rounded-lg p-6 text-center hover:border-teal-300 transition-colors cursor-pointer">
-                      <Upload className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-                      <p className="text-sm text-gray-500">{t('provider_upload_desc')}</p>
+                    <label className={`block border-2 border-dashed rounded-lg p-6 text-center hover:border-teal-300 transition-colors cursor-pointer ${file ? 'border-teal-400 bg-teal-50' : 'border-gray-200'}`}>
+                      <input type="file" accept="image/*,application/pdf" className="sr-only" onChange={pickFile} />
+                      {file ? (
+                        <>
+                          <CheckCircle className="w-8 h-8 text-teal-600 mx-auto mb-2" />
+                          <p className="text-sm text-teal-800 break-all">{file.name}</p>
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="w-8 h-8 text-gray-400 mx-auto mb-2" />
+                          <p className="text-sm text-gray-500">{t('provider_upload_desc')}</p>
+                        </>
+                      )}
                       <p className="text-xs text-gray-400 mt-1">{t('provider_upload_types')}</p>
-                    </div>
+                    </label>
+                    {fileError && <p className="text-sm text-red-600 mt-2">{t('provider_file_bad')}</p>}
                   </div>
                 </CardContent>
               </Card>
@@ -279,16 +396,16 @@ export default function ProviderPage() {
                 <CardContent className="space-y-5">
                   <div>
                     <Label className="text-sm font-semibold mb-2 block">{t('provider_select_desc')}</Label>
-                    <Textarea placeholder={t('provider_profile_ph')} className="min-h-[100px]" />
+                    <Textarea placeholder={t('provider_profile_ph')} className="min-h-[100px]" value={form.detail} onChange={onText('detail')} />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-sm font-semibold mb-2 block">{t('provider_service_area')}</Label>
-                      <Input placeholder={t('ph_provider_area')} />
+                      <Input placeholder={t('ph_provider_area')} value={form.serviceArea} onChange={onText('serviceArea')} />
                     </div>
                     <div>
                       <Label className="text-sm font-semibold mb-2 block">{t('provider_work_hours')}</Label>
-                      <Select>
+                      <Select value={form.workHours} onValueChange={set('workHours')}>
                         <SelectTrigger className="w-full"><SelectValue placeholder={t('opt_select')} /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="weekday">{t('provider_weekday')}</SelectItem>
@@ -303,16 +420,17 @@ export default function ProviderPage() {
               </Card>
 
               <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
-                <Button type="button" variant="outline" onClick={() => setStep(1)} className="w-full sm:w-auto h-12 sm:h-9">
+                <Button type="button" variant="outline" onClick={() => setStep(1)} disabled={sending} className="w-full sm:w-auto h-12 sm:h-9">
                   {t('provider_back')}
                 </Button>
                 <Button type="submit" size="lg"
                   className="w-full sm:w-auto h-12 sm:h-10 text-base sm:text-sm bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white shadow-lg px-8"
-                  disabled={selectedCategories.length === 0}>
+                  disabled={selectedCategories.length === 0 || sending}>
                   <CheckCircle className="w-5 h-5 mr-2" />
-                  {t('provider_submit')}
+                  {sending ? t('provider_sending') : t('provider_submit')}
                 </Button>
               </div>
+              {sendError && <p className="text-sm text-red-600 text-center sm:text-right" role="alert">{t('quote_submit_error')}</p>}
             </>
           )}
         </form>
