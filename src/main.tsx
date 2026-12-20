@@ -4,6 +4,9 @@ import { BrowserRouter } from 'react-router'
 import { LanguageProvider } from '@/context/LanguageContext'
 import './index.css'
 import App from './App.tsx'
+import { promoOpen } from '@/lib/promo'
+
+promoOpen()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
