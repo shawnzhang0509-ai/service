@@ -1,4 +1,5 @@
 import type { SitePhotoSubmitPayload } from '@/types';
+import { promo } from '@/lib/promo';
 
 export interface SheetFormPayload {
   type: 'quote' | 'provider';
@@ -38,6 +39,7 @@ async function sendToBrain(p: SheetFormPayload): Promise<void> {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        ...promo(),
         key: BRAIN.key,
         kind: p.type === 'provider' ? 'service' : 'quote',
         name: c.name ?? '',
