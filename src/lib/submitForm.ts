@@ -14,8 +14,47 @@ const GOOGLE_SCRIPT_URL =
   import.meta.env.VITE_GOOGLE_SCRIPT_URL ??
   'https://script.google.com/macros/s/AKfycbzRFtg2TDJ-YXr8svJfb7aYzec3BlSVMe6zVJqAN01xALCUOCASdaJstv2C5c-HageJ/exec';
 
-/** POST JSON to Google Apps Script web app (writes a row to the linked Sheet). */
+/** brain's 收件箱 (connect_web, workspace NZ Trade Hub): the key is public, it only says which form. */
+const BRAIN = { url: 'https://brain.protontech.co.nz/api/webhooks/web/17', key: 'z6gf7AoL2g_ErCfvl-ozYhyn_CTgFAwu' };
+
+const line = (k: string, v: unknown) => {
+  const s = Array.isArray(v) ? v.filter(Boolean).join(', ') : String(v ?? '').trim();
+  return s ? `${k}: ${s}` : '';
+};
+
+/** The same form, laid out as text, to brain so the team sees it together. Never fails the customer's submission. */
+async function sendToBrain(p: SheetFormPayload): Promise<void> {
+  const c = p.contact ?? {};
+  const message = [
+    line('Category', p.category),
+    ...Object.entries(p.fields ?? {}).map(([k, v]) => line(k, v)),
+    line('Phone', c.phone),
+    line('Location', c.location),
+    line('Notes', c.notes),
+    p.sitePhoto ? `Site photo / video: ${'url' in p.sitePhoto ? p.sitePhoto.url : 'see the Google Sheet'}` : '',
+  ].filter(Boolean).join('\n');
+  try {
+    await fetch(BRAIN.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        key: BRAIN.key,
+        kind: p.type === 'provider' ? 'service' : 'quote',
+        name: c.name ?? '',
+        email: c.email ?? '',
+        whatsapp: c.phone ?? '',
+        message: message || '(no details)',
+        page: location.href,
+      }),
+    });
+  } catch {
+    // brain down: the Sheet still has it
+  }
+}
+
+/** POST JSON to Google Apps Script web app (writes a row to the linked Sheet), and a copy to brain. */
 export async function submitToGoogleSheet(payload: SheetFormPayload): Promise<void> {
+  void sendToBrain(payload);
   const response = await fetch(GOOGLE_SCRIPT_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
