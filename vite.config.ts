@@ -4,9 +4,10 @@ import { defineConfig } from "vite"
 import { inspectAttr } from 'kimi-plugin-inspect-react'
 
 // https://vite.dev/config/
-export default defineConfig({
-  base: './',
-  plugins: [inspectAttr(), react()],
+export default defineConfig(({ command }) => ({
+  base: '/',
+  // inspectAttr marks every element with its place in the code: useful here, dead weight for customers
+  plugins: [command === 'serve' && inspectAttr(), react()],
   server: {
     port: 3000,
   },
@@ -15,4 +16,4 @@ export default defineConfig({
       "@": path.resolve(__dirname, "./src"),
     },
   },
-});
+}));

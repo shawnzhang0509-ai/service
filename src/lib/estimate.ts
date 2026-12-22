@@ -1,30 +1,101 @@
-import { CARPET_PER_BEDROOM, CLEANING_BASE, CLEANING_BATHROOMS, CLEANING_EXTRAS, PETS, type Range } from '@/data/pricing';
+import type { TKey } from '@/i18n/translations';
+import type { Answers } from '@/data/services';
+import * as price from '@/data/pricing';
+import type { Range } from '@/data/pricing';
 
-const BEDROOMS: Record<string, number> = { opt_1: 1, opt_2: 2, opt_3: 3, opt_4: 4, opt_5plus: 5 };
-
-/** The form keeps the translated label; find the option key it came from. */
-function keyOf(value: unknown, keys: string[], t: (key: string) => string): string | undefined {
-  return keys.find((k) => t(k) === value);
+export interface Estimate {
+  range: Range;
+  /** What the range covers when it is not the whole job. */
+  per?: 'per_callout' | 'per_visit' | 'per_metre';
+  /** No top end: only the low price is shown. */
+  andUp?: boolean;
 }
 
-const roundTo10 = (n: number) => Math.round(n / 10) * 10;
+const BEDROOMS: Partial<Record<TKey, number>> = { n1: 1, n2: 2, n3: 3, n4: 4, n5p: 5 };
 
-/** Price range for the request so far, or null when the category has no price table or a needed answer is missing. */
-export function estimate(catId: string, data: Record<string, unknown>, t: (key: string) => string): Range | null {
-  if (catId !== 'cleaning') return null;
-  const type = keyOf(data.cleaningType, Object.keys(CLEANING_BASE), t);
-  const beds = keyOf(data.bedroomCount, Object.keys(BEDROOMS), t);
-  if (!type || !beds) return null;
-  let [low, high] = CLEANING_BASE[type][beds];
-  const add = ([a, b]: Range, times = 1) => { low += a * times; high += b * times; };
+const plus = ([a, b]: Range, [c, d]: Range = [0, 0], times = 1): Range => [a + c * times, b + d * times];
+const by = ([a, b]: Range, [c, d]: Range = [1, 1]): Range => [a * c, b * d];
+/** Prices people say out loud: $420, $1,250, $7,400. */
+const round = (n: number) => {
+  const step = n < 1000 ? 10 : n < 5000 ? 50 : 100;
+  return Math.round(n / step) * step;
+};
 
-  const bath = keyOf(data.bathroomCount, Object.keys(CLEANING_BATHROOMS), t);
-  if (bath) add(CLEANING_BATHROOMS[bath]);
-  const extras = Array.isArray(data.specialServices) ? data.specialServices : [];
-  if (extras.includes(t('opt_carpet'))) add(CARPET_PER_BEDROOM, BEDROOMS[beds]);
-  for (const [k, r] of Object.entries(CLEANING_EXTRAS)) if (extras.includes(t(k))) add(r);
-  if (keyOf(data.hasPets, ['opt_cat', 'opt_dog', 'opt_other_pet'], t)) add(PETS);
-  return [roundTo10(low), roundTo10(high)];
+/** One tapped answer as the key into a price table. */
+const key = (a: Answers, name: string) => a[name] as TKey;
+
+const byService: Record<string, (a: Answers) => Estimate | null> = {
+  cleaning(a) {
+    const beds = key(a, 'bedroomCount');
+    const base = price.CLEANING[key(a, 'cleaningType')]?.[beds];
+    if (!base) return null;
+    const baths = key(a, 'bathroomCount');
+    if (a.cleaningType === 'clean_regular') return { range: plus(base, price.REGULAR_BATHROOMS[baths]), per: 'per_visit' };
+    let range = plus(base, price.CLEANING_BATHROOMS[baths]);
+    for (const extra of (a.specialServices ?? []) as TKey[]) {
+      range = extra === 'extra_carpet' ? plus(range, price.CARPET_PER_BEDROOM, BEDROOMS[beds]) : plus(range, price.CLEANING_EXTRAS[extra]);
+    }
+    return { range };
+  },
+
+  plumbing(a) {
+    const job = key(a, 'issueType');
+    const fix = key(a, 'repairOrReplace');
+    const range = job === 'plumb_toilet' ? price.TOILET[fix]
+      : job === 'plumb_hot' && fix === 'fix_replace' ? price.HOT_WATER_NEW
+      : price.PLUMBING[job];
+    return range ? { range } : { range: price.CALLOUT.plumbing, per: 'per_callout' };
+  },
+
+  electrical(a) {
+    const job = key(a, 'projectType');
+    if (job === 'elec_ev') return null; // depends on the wiring from the switchboard to the car
+    const count = key(a, 'itemCount');
+    const range = job === 'elec_light' ? price.LIGHTS[count] : job === 'elec_socket' ? price.SOCKETS[count] : price.ELECTRICAL[job];
+    return range ? { range } : { range: price.CALLOUT.electrical, per: 'per_callout' };
+  },
+
+  painting(a) {
+    const area = key(a, 'paintArea');
+    const range = area === 'paint_room' ? price.PAINT_ROOM
+      : area === 'paint_rooms' ? plus(price.PAINT_ROOM, price.PAINT_NEXT_ROOM, (BEDROOMS[key(a, 'roomCount')] ?? 2) - 1)
+      : area === 'paint_deck' ? price.PAINT_DECK
+      : price.PAINT_HOUSE[area]?.[key(a, 'bedroomCount')];
+    return range ? { range: by(range, price.PAINT_CONDITION[key(a, 'surfaceCondition')]) } : null;
+  },
+
+  moving(a) {
+    const size = key(a, 'loadSize');
+    const range = price.MOVING[key(a, 'moveType')]?.[size];
+    return range ? { range: a.needPacking === 'pack_yes' ? plus(range, price.PACKING[size]) : range } : null;
+  },
+
+  furniture(a) {
+    const each = price.FURNITURE[key(a, 'furnitureType')];
+    return each ? { range: by(each, price.FURNITURE_COUNT[key(a, 'itemCount')]) } : null;
+  },
+
+  fence(a) {
+    if (a.serviceType === 'fence_repair') {
+      const range = price.FENCE_REPAIR[key(a, 'damageLevel')];
+      return range ? { range } : null;
+    }
+    const metre = price.FENCE_METRE[key(a, 'fenceType')];
+    if (!metre) return null;
+    const built = by(metre, price.FENCE_HEIGHT[key(a, 'fenceHeight')]);
+    const range = a.serviceType === 'fence_new' ? built : plus(built, a.serviceType === 'fence_replace' ? price.FENCE_TAKE_DOWN : [0, price.FENCE_TAKE_DOWN[1]]);
+    const metres = price.FENCE_LENGTH[key(a, 'totalLength')];
+    return metres ? { range: by(range, [metres, metres]), andUp: a.totalLength === 'len_40' } : { range, per: 'per_metre' };
+  },
+};
+
+/** Rough price for the finished set of answers, or null when it depends too much on the job to say. */
+export function estimate(service: string, answers: Answers): Estimate | null {
+  const e = byService[service]?.(answers);
+  return e ? { ...e, range: [round(e.range[0]), round(e.range[1])] } : null;
 }
 
-export const formatRange = ([low, high]: Range) => `$${low} - $${high}`;
+const dollars = (n: number) => `$${n.toLocaleString('en-NZ')}`;
+
+export const priceText = ({ range: [low, high], andUp }: Estimate, t: (key: TKey) => string) =>
+  andUp ? `${dollars(low)} ${t('price_from')}` : `${dollars(low)} – ${dollars(high)}`;

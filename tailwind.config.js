@@ -1,7 +1,10 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   darkMode: ["class"],
-  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  // No page uses components/ui, and its classes were two thirds of the CSS. Drop the '!' entry if one ever does.
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}', '!./src/components/ui/**'],
+  // On a phone a tapped button would otherwise keep its hover colour
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     extend: {
       colors: {

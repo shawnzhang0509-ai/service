@@ -31,6 +31,7 @@ async function sendToBrain(p: SheetFormPayload): Promise<void> {
     ...Object.entries(p.fields ?? {}).map(([k, v]) => line(k, v)),
     line('Phone', c.phone),
     line('Location', c.location),
+    line('Preferred date', c.preferredDate),
     line('Notes', c.notes),
     p.sitePhoto ? `Site photo / video: ${'url' in p.sitePhoto ? p.sitePhoto.url : 'see the Google Sheet'}` : '',
   ].filter(Boolean).join('\n');
