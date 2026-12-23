@@ -216,7 +216,7 @@ const en = {
   done_title: 'We’ve got it!',
   done_body: 'We’ll contact you on this number. Please keep an eye out for a call or text:',
   done_more: 'Forgot something? Email',
-  done_again: 'Get another quote',
+  done_again: 'Another quote',
   done_home: 'See all services',
 
   // Home
