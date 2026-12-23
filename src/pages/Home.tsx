@@ -1,128 +1,102 @@
-import Hero from '@/sections/Hero';
-import Services from '@/sections/Services';
-import HowItWorks from '@/sections/HowItWorks';
+import { Link } from 'react-router';
+import { ArrowRight, ChevronDown, ChevronRight } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
-import { Zap, FileCheck, Award, ShieldCheck, Users, TrendingUp } from 'lucide-react';
+import { usePageHead } from '@/hooks/use-page-head';
+import { services } from '@/data/services';
+import { estimate, priceText } from '@/lib/estimate';
+import type { TKey } from '@/i18n/translations';
 
-const valueProps = [
-  {
-    icon: <Zap className="w-10 h-10" />,
-    titleKey: 'vp_1_title',
-    descKey: 'vp_1_desc_long',
-    color: 'bg-amber-100 text-amber-700',
-    border: 'border-amber-200',
-    stat: 'vp_1_stat',
-    statNum: '3-5',
-    statUnit: 'vp_1_stat_unit',
-  },
-  {
-    icon: <FileCheck className="w-10 h-10" />,
-    titleKey: 'vp_2_title',
-    descKey: 'vp_2_desc_long',
-    color: 'bg-blue-100 text-blue-700',
-    border: 'border-blue-200',
-    stat: 'vp_2_stat',
-    statNum: '100%',
-    statUnit: 'vp_2_stat_unit',
-  },
-  {
-    icon: <Award className="w-10 h-10" />,
-    titleKey: 'vp_3_title',
-    descKey: 'vp_3_desc_long',
-    color: 'bg-teal-100 text-teal-700',
-    border: 'border-teal-200',
-    stat: 'vp_3_stat',
-    statNum: '500+',
-    statUnit: 'vp_3_stat_unit',
-  },
+const STEPS: [TKey, TKey][] = [['how_1', 'how_1_sub'], ['how_2', 'how_2_sub'], ['how_3', 'how_3_sub']];
+const FAQ: [TKey, TKey][] = [
+  ['faq_1', 'faq_1_a'], ['faq_2', 'faq_2_a'], ['faq_3', 'faq_3_a'], ['faq_4', 'faq_4_a'], ['faq_5', 'faq_5_a'], ['faq_6', 'faq_6_a'],
 ];
 
 export default function Home() {
   const { t } = useLanguage();
+  usePageHead(t('title_home'), '/home');
 
   return (
-    <div className="min-h-screen bg-white">
-      <main>
-        <Hero />
-        <Services />
-        <HowItWorks />
+    <>
+      <section className="relative isolate overflow-hidden bg-teal-900">
+        <img src="/hero.webp" alt="" fetchPriority="high" className="absolute inset-0 -z-10 h-full w-full object-cover" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-teal-950/90 via-teal-950/75 to-teal-900/60 sm:to-teal-900/20" />
+        <div className="mx-auto max-w-5xl px-4 py-12 sm:py-24">
+          <h1 className="max-w-xl break-keep text-[32px] font-bold leading-tight text-white sm:text-5xl sm:leading-tight">{t('hero_title')}</h1>
+          <p className="mt-3 max-w-lg break-keep text-[17px] leading-relaxed text-teal-50 sm:text-lg">{t('hero_sub')}</p>
+          <Link to="/" className="mt-6 inline-flex min-h-14 items-center gap-2 rounded-2xl bg-white px-7 text-lg font-bold text-teal-800 shadow-lg hover:bg-teal-50">
+            {t('hero_cta')} <ArrowRight className="h-5 w-5" aria-hidden />
+          </Link>
+        </div>
+      </section>
 
-        {/* 3 Core Value Propositions - Dedicated Section */}
-        <section id="value-prop" className="py-14 sm:py-24 bg-gray-50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center mb-10 sm:mb-16">
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-teal-100 text-teal-700 text-sm font-medium mb-4">
-                <ShieldCheck className="w-4 h-4" />
-                {t('nav_why')}
-              </div>
-              <h2 className="text-2xl sm:text-4xl font-bold text-gray-900 mb-4">
-                {t('vp_section_title')}
-              </h2>
-              <p className="text-gray-500 max-w-2xl mx-auto text-base sm:text-lg">
-                {t('vp_section_desc')}
-              </p>
-            </div>
+      <section id="services" className="mx-auto max-w-5xl scroll-mt-14 px-4 py-10 sm:py-16">
+        <h2 className="text-2xl font-bold text-gray-900 sm:text-3xl">{t('home_prices')}</h2>
+        <p className="mt-1.5 text-base text-gray-600">{t('home_prices_sub')}</p>
+        <ul className="mt-5 grid gap-2.5 md:grid-cols-2 md:gap-3">
+          {services.map((s) => {
+            const price = s.sample && estimate(s.id, s.sample.answers);
+            return (
+              <li key={s.id}>
+                <Link
+                  to={`/?category=${s.id}`}
+                  className="flex min-h-[76px] items-center gap-3 rounded-2xl border border-gray-200 bg-white px-4 py-3 shadow-sm transition hover:border-teal-500 active:bg-teal-50"
+                >
+                  <span className="text-[28px] leading-none" aria-hidden>{s.emoji}</span>
+                  <span className="min-w-0 flex-1 leading-snug">
+                    <span className="block text-[17px] font-semibold text-gray-900">{t(s.name)}</span>
+                    <span className="block text-sm text-gray-600">{t(s.sample?.label ?? 'home_other')}</span>
+                  </span>
+                  {price && <span className="whitespace-nowrap font-bold tabular-nums text-teal-800 sm:text-[17px]">{priceText(price, t)}</span>}
+                  <ChevronRight className="h-5 w-5 shrink-0 text-gray-400 max-[350px]:hidden" aria-hidden />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-8">
-              {valueProps.map((vp, i) => (
-                <div key={i} className={`relative bg-white rounded-2xl border-2 ${vp.border} p-6 sm:p-8 hover:shadow-xl transition-all duration-300 group`}>
-                  <div className={`w-16 h-16 rounded-2xl ${vp.color} flex items-center justify-center mb-6 group-hover:scale-110 transition-transform`}>
-                    {vp.icon}
-                  </div>
+      <section className="bg-gray-50">
+        <div className="mx-auto max-w-5xl px-4 py-10 sm:py-16">
+          <h2 className="text-2xl font-bold text-gray-900 sm:text-3xl">{t('how_title')}</h2>
+          <ol className="mt-5 grid gap-5 md:grid-cols-3">
+            {STEPS.map(([title, sub], i) => (
+              <li key={title} className="flex gap-4">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teal-600 text-lg font-bold text-white" aria-hidden>{i + 1}</span>
+                <span>
+                  <span className="block text-lg font-semibold text-gray-900">{t(title)}</span>
+                  <span className="block text-base text-gray-600">{t(sub)}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
 
-                  <div className="absolute top-6 right-6 text-right">
-                    <div className="text-3xl font-extrabold text-gray-900">{vp.statNum}</div>
-                    <div className="text-xs font-medium text-gray-400 uppercase tracking-wider">{t(vp.statUnit)}</div>
-                  </div>
+      <section id="faq" className="mx-auto max-w-3xl scroll-mt-14 px-4 py-10 sm:py-16">
+        <h2 className="text-2xl font-bold text-gray-900 sm:text-3xl">{t('faq_title')}</h2>
+        <div className="mt-3 divide-y divide-gray-200">
+          {FAQ.map(([q, a]) => (
+            <details key={q} className="group">
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3 text-[17px] font-medium text-gray-900 [&::-webkit-details-marker]:hidden">
+                {t(q)} <ChevronDown className="h-5 w-5 shrink-0 text-gray-400 transition group-open:rotate-180" aria-hidden />
+              </summary>
+              <p className="pb-4 text-base leading-relaxed text-gray-700">{t(a)}</p>
+            </details>
+          ))}
+        </div>
+      </section>
 
-                  <h3 className="text-xl font-bold text-gray-900 mb-3 pr-20">
-                    {t(vp.titleKey)}
-                  </h3>
-                  <p className="text-gray-500 leading-relaxed mb-5">
-                    {t(vp.descKey)}
-                  </p>
-
-                  <div className="flex items-center gap-2 pt-4 border-t border-gray-100">
-                    <Users className="w-4 h-4 text-gray-400" />
-                    <span className="text-sm text-gray-400">{t(vp.stat)}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
+      <section className="px-4 pb-12 sm:pb-16">
+        <div className="mx-auto flex max-w-5xl flex-col gap-4 rounded-3xl bg-teal-50 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+          <div>
+            <h2 className="text-xl font-bold text-gray-900">{t('home_tradie')}</h2>
+            <p className="mt-1 text-base text-gray-700">{t('home_tradie_sub')}</p>
           </div>
-        </section>
-
-        {/* Trust Bar */}
-        <section className="py-12 bg-white border-t border-gray-100">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 gap-6 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-16">
-              <div className="flex items-center gap-3">
-                <TrendingUp className="w-6 h-6 text-teal-600" />
-                <div>
-                  <div className="font-bold text-gray-900">3-5 Quotes</div>
-                  <div className="text-xs text-gray-500">Average within 24h</div>
-                </div>
-              </div>
-              <div className="w-px h-10 bg-gray-200 hidden sm:block" />
-              <div className="flex items-center gap-3">
-                <ShieldCheck className="w-6 h-6 text-teal-600" />
-                <div>
-                  <div className="font-bold text-gray-900">100% Verified</div>
-                  <div className="text-xs text-gray-500">All providers checked</div>
-                </div>
-              </div>
-              <div className="w-px h-10 bg-gray-200 hidden sm:block" />
-              <div className="flex items-center gap-3">
-                <FileCheck className="w-6 h-6 text-teal-600" />
-                <div>
-                  <div className="font-bold text-gray-900">Scope Defined</div>
-                  <div className="text-xs text-gray-500">No surprises on delivery</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-      </main>
-    </div>
+          <Link to="/provider" className="flex min-h-[52px] shrink-0 items-center justify-center rounded-2xl border border-teal-600 bg-white px-7 text-[17px] font-semibold text-teal-800 hover:bg-teal-100">
+            {t('home_tradie_cta')}
+          </Link>
+        </div>
+      </section>
+    </>
   );
 }

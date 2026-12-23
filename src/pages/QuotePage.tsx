@@ -1,471 +1,370 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { ArrowUp, Check, Globe, RotateCcw, Undo2, Wrench } from 'lucide-react';
-import { baseCategories, getFieldSpecs, type FieldSpec } from '@/data/services';
+import { ArrowUp, Check, ChevronLeft, CircleCheck, Loader2 } from 'lucide-react';
+import Header from '@/sections/Header';
+import QuoteContact, { type Contact } from '@/sections/QuoteContact';
+import { BotBubble, PriceCard, TypingBubble, UserBubble } from '@/sections/QuoteChat';
 import { useLanguage } from '@/context/LanguageContext';
-import { estimate, formatRange } from '@/lib/estimate';
-import { processMediaFile } from '@/lib/processMedia';
+import { usePageHead } from '@/hooks/use-page-head';
+import { getService, questionsFor, services, TIPS, WHEN, type Answers, type Question } from '@/data/services';
+import { EMAIL } from '@/data/site';
+import { estimate, priceText } from '@/lib/estimate';
 import { submitToGoogleSheet } from '@/lib/submitForm';
 import { uploadVideoInChunks } from '@/lib/uploadVideo';
+import type { TKey } from '@/i18n/translations';
 import type { SitePhotoPayload } from '@/types';
 
-/** Option keys for choice fields, typed text otherwise; '' means skipped. */
-type Answer = string | string[];
-type Answers = Record<string, Answer>;
-
-type Step =
-  | { id: 'category'; kind: 'category' }
-  | { id: string; kind: 'field'; field: FieldSpec }
-  | { id: 'contact_name' | 'contact_phone' | 'contact_location'; kind: 'contact' }
-  | { id: 'photo'; kind: 'photo' };
-
-const CAT_EMOJI: Record<string, string> = {
-  fence: '🪵', painting: '🎨', cleaning: '🧹', plumbing: '🚰', electrical: '💡', moving: '🚚', furniture: '🛋️',
-};
-
-const CONTACT_QUESTION: Record<string, string> = {
-  contact_name: 'chat_ask_name',
-  contact_phone: 'chat_ask_phone',
-  contact_location: 'chat_ask_location',
-};
-
-const isChoice = (f: FieldSpec) => f.type === 'select' || f.type === 'radio' || f.type === 'checkbox';
-
-/** The questions to ask, in order. Optional fields are only asked when they are a quick tap. */
-function buildSteps(answers: Answers): Step[] {
-  const steps: Step[] = [{ id: 'category', kind: 'category' }];
-  const catId = answers.category;
-  if (typeof catId !== 'string') return steps;
-  for (const field of getFieldSpecs(catId)) {
-    if (!field.required && !isChoice(field)) continue;
-    const cond = field.visibleWhen;
-    if (cond) {
-      const dep = answers[cond.field];
-      if (typeof dep !== 'string' || !cond.anyOfOptionKeys.includes(dep)) continue;
-    }
-    steps.push({ id: field.name, kind: 'field', field });
-  }
-  steps.push(
-    { id: 'contact_name', kind: 'contact' },
-    { id: 'contact_phone', kind: 'contact' },
-    { id: 'contact_location', kind: 'contact' },
-    { id: 'photo', kind: 'photo' },
-  );
-  return steps;
+interface Draft {
+  answers: Answers;
+  contact: Contact;
 }
 
-/** Field answers as translated labels — the shape the estimate and the sheet expect. */
-function translatedFields(steps: Step[], answers: Answers, t: (key: string) => string) {
-  const out: Record<string, string | string[]> = {};
-  for (const step of steps) {
-    if (step.kind !== 'field') continue;
-    const value = answers[step.id];
-    if (value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) continue;
-    if (!isChoice(step.field)) out[step.id] = value;
-    else out[step.id] = Array.isArray(value) ? value.map(t) : t(value);
+const DRAFT = 'nz-trade-hub-quote';
+const FORM = 'quote-contact';
+const NOBODY: Contact = { name: '', phone: '', area: '', to: '', notes: '' };
+const COLS = { 3: 'grid-cols-3', 4: 'grid-cols-4', 5: 'grid-cols-5' };
+
+/** Where they left off in this tab, unless a link asks for another service (/?category=moving). */
+function openDraft(asked: string | null): Draft {
+  let saved: Draft = { answers: {}, contact: NOBODY };
+  try {
+    const old = JSON.parse(sessionStorage.getItem(DRAFT) ?? '{}');
+    if (getService(old.answers?.category)) saved = { answers: old.answers, contact: { ...NOBODY, ...old.contact } };
+  } catch {
+    // nothing saved, or a private window
   }
-  return out;
+  return getService(asked) && saved.answers.category !== asked ? { ...saved, answers: { category: asked! } } : saved;
 }
 
-export default function QuotePage() {
-  const [searchParams] = useSearchParams();
-  const { lang, setLang, t } = useLanguage();
-  const [answers, setAnswers] = useState<Answers>((): Answers => {
-    const preset = searchParams.get('category');
-    return preset && baseCategories.some((c) => c.id === preset) ? { category: preset } : {};
-  });
-  const [draft, setDraft] = useState('');
-  const [picked, setPicked] = useState<string[]>([]);
-  const [inputError, setInputError] = useState<string | null>(null);
-  const [typing, setTyping] = useState(false);
-  const [photo, setPhoto] = useState<SitePhotoPayload | null>(null);
-  const [photoBusy, setPhotoBusy] = useState(false);
-  const [status, setStatus] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
-  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
-  const endRef = useRef<HTMLDivElement>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
+const primary = 'flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-teal-600 px-4 text-[17px] font-semibold text-white hover:bg-teal-700 disabled:opacity-70';
 
-  const steps = useMemo(() => buildSteps(answers), [answers]);
-  const current = steps.find((s) => !(s.id in answers));
-  const catId = typeof answers.category === 'string' ? answers.category : null;
-  const fields = useMemo(() => translatedFields(steps, answers, t), [steps, answers, t]);
-  const price = catId ? estimate(catId, fields, t) : null;
+/** The buttons (or the text box) for one question. Remounted for each question, so nothing carries over. */
+function AnswerBar({ q, onAnswer }: { q: Question; onAnswer: (value: string | string[]) => void }) {
+  const { t } = useLanguage();
+  const [picked, setPicked] = useState<TKey[]>([]);
+  const [text, setText] = useState('');
 
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [answers, typing, status, photoBusy]);
-
-  const submit = async (all: Answers, media: SitePhotoPayload | null) => {
-    if (!catId) return;
-    setStatus('sending');
-    try {
-      let sitePhoto;
-      if (media?.mediaKind === 'video' && media.file) {
-        setUploadProgress(0);
-        const url = await uploadVideoInChunks(media.file, setUploadProgress);
-        sitePhoto = { url, mimeType: media.mimeType, fileName: media.fileName };
-      } else if (media?.base64) {
-        sitePhoto = { base64: media.base64, mimeType: media.mimeType, fileName: media.fileName };
-      }
-      const allFields = translatedFields(buildSteps(all), all, t);
-      const range = estimate(catId, allFields, t);
-      await submitToGoogleSheet({
-        type: 'quote',
-        category: catId,
-        fields: range ? { ...allFields, estimate: formatRange(range) } : allFields,
-        contact: {
-          name: String(all.contact_name ?? ''),
-          phone: String(all.contact_phone ?? ''),
-          email: '',
-          location: String(all.contact_location ?? ''),
-          preferredDate: '',
-          budget: '',
-          notes: '',
-        },
-        createdAt: new Date().toISOString(),
-        sitePhoto,
-      });
-      setStatus('done');
-    } catch {
-      setStatus('error');
-    } finally {
-      setUploadProgress(null);
-    }
-  };
-
-  const answer = (stepId: string, value: Answer, media: SitePhotoPayload | null = photo) => {
-    const next = { ...answers, [stepId]: value };
-    setAnswers(next);
-    setDraft('');
-    setPicked([]);
-    setInputError(null);
-    setTyping(true);
-    setTimeout(() => setTyping(false), 450);
-    if (stepId === 'photo') submit(next, media);
-  };
-
-  const undo = () => {
-    const answered = steps.filter((s) => s.id in answers);
-    const last = answered[answered.length - 1];
-    if (!last) return;
-    const next = { ...answers };
-    delete next[last.id];
-    setAnswers(next);
-    setDraft('');
-    setPicked([]);
-    setInputError(null);
-  };
-
-  const restart = () => {
-    if (photo?.previewUrl) URL.revokeObjectURL(photo.previewUrl);
-    setAnswers({});
-    setPhoto(null);
-    setStatus('idle');
-  };
-
-  const sendText = () => {
-    if (!current) return;
-    const text = draft.trim();
-    if (!text) return;
-    if (current.id === 'contact_phone' && text.replace(/\D/g, '').length < 6) {
-      setInputError(t('chat_bad_phone'));
-      return;
-    }
-    answer(current.id, text);
-  };
-
-  const handleFile = async (file: File | undefined) => {
-    if (!file) return;
-    setInputError(null);
-    setPhotoBusy(true);
-    try {
-      const media = await processMediaFile(file);
-      setPhoto(media);
-      answer('photo', media.fileName, media);
-    } catch (err) {
-      const code = err instanceof Error ? err.message : '';
-      if (code === 'INVALID_TYPE' || code === 'NOT_IMAGE') setInputError(t('quote_site_photo_type_error'));
-      else if (code === 'TOO_LARGE') setInputError(t('quote_site_photo_size_error'));
-      else if (code === 'VIDEO_TOO_LARGE') setInputError(t('quote_site_photo_video_size_error'));
-      else setInputError(t('quote_site_photo_upload_error'));
-    } finally {
-      setPhotoBusy(false);
-      if (fileRef.current) fileRef.current.value = '';
-    }
-  };
-
-  const questionFor = (step: Step): { text: string; hint?: string }[] => {
-    switch (step.kind) {
-      case 'category':
-        return [{ text: t('chat_hello') }, { text: t('chat_pick_service') }];
-      case 'field':
-        return [{ text: t(step.field.labelKey), hint: step.field.helperKey && t(step.field.helperKey) }];
-      case 'contact':
-        return [{ text: t(CONTACT_QUESTION[step.id]) }];
-      case 'photo':
-        return [{ text: t('chat_ask_photo'), hint: t(`quote_site_photo_hint_${catId}`) }];
-    }
-  };
-
-  const answerLabel = (step: Step, value: Answer): string => {
-    if (step.kind === 'photo' && value === '') return t('chat_no_photo');
-    if (value === '' || (Array.isArray(value) && value.length === 0)) return t('chat_skipped');
-    if (step.kind === 'category') {
-      const cat = baseCategories.find((c) => c.id === value);
-      return cat ? `${CAT_EMOJI[cat.id]} ${t(cat.nameKey)}` : String(value);
-    }
-    if (step.kind === 'field' && isChoice(step.field)) {
-      return Array.isArray(value) ? value.map(t).join('、') : t(value);
-    }
-    return Array.isArray(value) ? value.join(', ') : value;
-  };
-
-  // ---- transcript ----
-  const transcript: React.ReactNode[] = [];
-  for (const step of steps) {
-    const answered = step.id in answers;
-    if (!answered && (typing || step !== current)) break;
-    if (step.id === 'contact_name' && price) {
-      transcript.push(
-        <BotBubble key="estimate">
-          <p className="font-semibold">{t('chat_estimate')}</p>
-          <p className="text-2xl font-bold text-teal-700 my-1">{formatRange(price)}</p>
-          <p className="text-xs text-gray-500">{t('est_note')}</p>
-        </BotBubble>,
-      );
-    }
-    questionFor(step).forEach((q, i) =>
-      transcript.push(
-        <BotBubble key={`${step.id}-q${i}`}>
-          <p>{q.text}</p>
-          {q.hint && <p className="mt-1 text-xs text-gray-500">{q.hint}</p>}
-        </BotBubble>,
-      ),
-    );
-    if (answered) {
-      transcript.push(
-        <UserBubble key={`${step.id}-a`}>
-          {step.kind === 'photo' && photo && answers.photo ? (
-            photo.mediaKind === 'video'
-              ? <span>🎬 {photo.fileName}</span>
-              : <img src={photo.previewUrl} alt="" className="max-h-40 rounded-lg" />
-          ) : (
-            answerLabel(step, answers[step.id])
-          )}
-        </UserBubble>,
-      );
-    }
-  }
-  if (typing) transcript.push(<TypingBubble key="typing" />);
-  if (!typing && status === 'sending') {
-    transcript.push(
-      <BotBubble key="sending">
-        {uploadProgress !== null ? `${t('quote_site_photo_uploading_video')} ${uploadProgress}%` : t('chat_sending')}
-      </BotBubble>,
-    );
-  }
-  if (!typing && status === 'error') transcript.push(<BotBubble key="error">{t('quote_submit_error')}</BotBubble>);
-  if (!typing && status === 'done') transcript.push(<BotBubble key="done">{t('chat_done')}</BotBubble>);
-
-  // ---- composer ----
-  let composer: React.ReactNode = null;
-  if (status === 'done') {
-    composer = (
-      <button onClick={restart} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-teal-600 py-3.5 text-base font-semibold text-white">
-        <RotateCcw className="h-5 w-5" /> {t('chat_restart')}
-      </button>
-    );
-  } else if (status === 'error') {
-    composer = (
-      <button onClick={() => submit(answers, photo)} className="w-full rounded-2xl bg-teal-600 py-3.5 text-base font-semibold text-white">
-        {t('chat_retry')}
-      </button>
-    );
-  } else if (status === 'sending' || typing || !current) {
-    composer = null;
-  } else if (current.kind === 'category') {
-    composer = (
-      <div className="grid grid-cols-2 gap-2">
-        {baseCategories.map((cat) => (
-          <Chip key={cat.id} onClick={() => answer('category', cat.id)} className="justify-start text-left">
-            <span className="text-lg">{CAT_EMOJI[cat.id]}</span> {t(cat.nameKey)}
-          </Chip>
-        ))}
-      </div>
-    );
-  } else if (current.kind === 'field' && current.field.type === 'checkbox') {
-    const field = current.field;
-    composer = (
-      <div className="space-y-2">
-        <div className="flex flex-wrap gap-2">
-          {field.optionKeys?.map((key) => {
-            const on = picked.includes(key);
-            return (
-              <Chip key={key} active={on} onClick={() => setPicked(on ? picked.filter((k) => k !== key) : [...picked, key])}>
-                {on && <Check className="h-4 w-4" />} {t(key)}
-              </Chip>
-            );
-          })}
-        </div>
-        <button
-          onClick={() => answer(field.name, picked)}
-          disabled={field.required && picked.length === 0}
-          className="w-full rounded-2xl bg-teal-600 py-3 text-base font-semibold text-white disabled:opacity-40"
-        >
-          {picked.length === 0 ? t('chat_skip') : t('chat_confirm')}
-        </button>
-      </div>
-    );
-  } else if (current.kind === 'field' && isChoice(current.field)) {
-    const field = current.field;
-    composer = (
-      <div className="flex flex-wrap gap-2">
-        {field.optionKeys?.map((key) => (
-          <Chip key={key} onClick={() => answer(field.name, key)}>{t(key)}</Chip>
-        ))}
-        {!field.required && <Chip muted onClick={() => answer(field.name, '')}>{t('chat_skip')}</Chip>}
-      </div>
-    );
-  } else if (current.kind === 'photo') {
-    composer = (
-      <div className="grid grid-cols-2 gap-2">
-        <label className={`flex cursor-pointer items-center justify-center rounded-2xl bg-teal-600 py-3.5 text-base font-semibold text-white ${photoBusy ? 'opacity-60' : ''}`}>
-          {photoBusy ? t('quote_site_photo_processing') : t('chat_add_photo')}
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/heic,image/heif,video/mp4,video/webm,video/quicktime"
-            className="sr-only"
-            disabled={photoBusy}
-            onChange={(e) => handleFile(e.target.files?.[0])}
-          />
-        </label>
-        <button onClick={() => answer('photo', '', null)} disabled={photoBusy}
-          className="rounded-2xl border border-gray-300 bg-white py-3.5 text-base font-semibold text-gray-700">
-          {t('chat_no_photo')}
-        </button>
-      </div>
-    );
-  } else {
-    const field = current.kind === 'field' ? current.field : null;
-    const multiline = field?.type === 'textarea';
-    const inputProps = {
-      value: draft,
-      autoFocus: true,
-      placeholder: field?.placeholderKey ? t(field.placeholderKey) : t('chat_type'),
-      onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setDraft(e.target.value),
-      className: 'min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-base outline-none placeholder:text-gray-400',
+  if (!q.options) {
+    const send = (e: FormEvent | KeyboardEvent) => {
+      e.preventDefault();
+      if (text.trim()) onAnswer(text.trim());
     };
-    composer = (
-      <form onSubmit={(e) => { e.preventDefault(); sendText(); }}
-        className="flex items-end gap-2 rounded-3xl border border-gray-300 bg-white py-1.5 pl-3 pr-1.5 focus-within:border-teal-500">
-        {multiline ? (
-          <textarea {...inputProps} rows={2} />
-        ) : (
-          <input
-            {...inputProps}
-            type={field?.type === 'date' ? 'date' : current.id === 'contact_phone' ? 'tel' : 'text'}
-            inputMode={field?.type === 'number' ? 'decimal' : current.id === 'contact_phone' ? 'tel' : undefined}
-            autoComplete={{ contact_name: 'name', contact_phone: 'tel', contact_location: 'address-level2' }[current.id]}
+    return (
+      <form onSubmit={send} className="space-y-2">
+        <div className="flex items-end gap-2 rounded-3xl border border-gray-300 bg-white py-1.5 pl-3 pr-1.5 focus-within:border-teal-500">
+          <textarea
+            autoFocus
+            rows={2}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) send(e);
+            }}
+            placeholder={q.placeholder && t(q.placeholder)}
+            aria-label={t(q.ask)}
             enterKeyHint="send"
+            className="min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-base outline-none placeholder:text-gray-400"
           />
+          <button type="submit" disabled={!text.trim()} aria-label={t('send')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teal-600 text-white disabled:bg-gray-300">
+            <ArrowUp className="h-5 w-5" />
+          </button>
+        </div>
+        {!q.required && (
+          <button type="button" onClick={() => onAnswer('')} className="min-h-11 w-full text-[15px] font-medium text-gray-600">{t('skip')}</button>
         )}
-        <button type="submit" disabled={!draft.trim()} aria-label="Send"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-600 text-white disabled:bg-gray-300">
-          <ArrowUp className="h-5 w-5" />
-        </button>
       </form>
     );
   }
 
-  const canUndo = status === 'idle' && !typing && Object.keys(answers).length > 0;
+  const grid = q.cols ? COLS[q.cols] : 'grid-cols-2 [&>:last-child:nth-child(odd)]:col-span-2';
+  return (
+    <div className="space-y-2">
+      <div className={`grid gap-2 ${grid}`}>
+        {q.options.map((o) => {
+          const on = picked.includes(o);
+          return (
+            <button
+              key={o}
+              type="button"
+              aria-pressed={q.many ? on : undefined}
+              onClick={() => (q.many ? setPicked(on ? picked.filter((p) => p !== o) : [...picked, o]) : onAnswer(o))}
+              className={`flex min-h-[52px] items-center justify-center gap-1.5 rounded-2xl border px-3 py-2 text-center text-base font-medium leading-tight transition active:scale-[.98] ${
+                on ? 'border-teal-600 bg-teal-600 text-white' : 'border-teal-200 bg-white text-teal-900 hover:border-teal-500 active:bg-teal-50'
+              }`}
+            >
+              {on && <Check className="h-4 w-4 shrink-0" aria-hidden />}
+              {t(o)}
+            </button>
+          );
+        })}
+      </div>
+      {q.many && (
+        <button type="button" onClick={() => onAnswer(picked)} className={primary}>
+          {t(picked.length ? 'chosen' : 'none_needed')}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Quote by chat: tap a service, tap a few answers, see a rough price, then leave a phone number. */
+export default function QuotePage() {
+  const { t, lang } = useLanguage();
+  const [params, setParams] = useSearchParams();
+  const [draft, setDraft] = useState<Draft>(() => openDraft(params.get('category')));
+  const [media, setMedia] = useState<SitePhotoPayload | null>(null);
+  const [typing, setTyping] = useState(false);
+  const [status, setStatus] = useState<'asking' | 'sending' | 'failed' | 'sent'>('asking');
+  const [uploaded, setUploaded] = useState<number | null>(null);
+  const timer = useRef<number>(undefined);
+  const chatRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  usePageHead(t('title_quote'), '/');
+
+  const { answers, contact } = draft;
+  const service = getService(answers.category);
+  const questions = questionsFor(answers);
+  const next = questions.find((q) => !(q.name in answers));
+  const answered = next ? questions.slice(0, questions.indexOf(next)) : questions;
+  const price = service && (!next || next === WHEN) ? estimate(service.id, answers) : null;
+  const locked = status === 'sending' || status === 'sent';
+
+  // The link has done its job: a refresh should come back to the answers, not start over.
+  useEffect(() => {
+    if (!params.has('category')) return;
+    params.delete('category');
+    setParams(params, { replace: true });
+  }, [params, setParams]);
+
+  useEffect(() => {
+    try {
+      if (status === 'sent') sessionStorage.removeItem(DRAFT);
+      else sessionStorage.setItem(DRAFT, JSON.stringify(draft));
+    } catch {
+      // private window: a refresh starts over
+    }
+  }, [draft, status]);
+
+  useEffect(() => {
+    if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
+    if (!typing && next?.options) barRef.current?.focus({ preventScroll: true });
+  }, [answers, typing, status, next]);
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  const answer = (name: string, value: string | string[]) => {
+    setDraft((d) => ({ ...d, answers: { ...d.answers, [name]: value } }));
+    setTyping(true);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setTyping(false), 400);
+  };
+
+  /** Ask this question again. What came after it depends on it, so that goes too. */
+  const askAgain = (name: string) => {
+    const names = ['category', ...questions.map((q) => q.name)];
+    setDraft((d) => ({ ...d, answers: Object.fromEntries(names.slice(0, names.indexOf(name)).map((n) => [n, d.answers[n]])) }));
+    setStatus('asking');
+  };
+
+  const show = (q: Question, value: string | string[]): string => {
+    if (Array.isArray(value)) return value.length ? value.map((v) => t(v as TKey)).join(lang === 'zh' ? '、' : ', ') : t('none_needed');
+    return q.options ? t(value as TKey) : value || t('skip');
+  };
+
+  const changeMedia = (m: SitePhotoPayload | null) => {
+    if (media) URL.revokeObjectURL(media.previewUrl);
+    setMedia(m);
+  };
+
+  const send = async () => {
+    setStatus('sending');
+    try {
+      let sitePhoto;
+      if (media?.mediaKind === 'video' && media.file) {
+        setUploaded(0);
+        const url = await uploadVideoInChunks(media.file, setUploaded);
+        sitePhoto = { url, mimeType: media.mimeType, fileName: media.fileName };
+      } else if (media?.base64) {
+        sitePhoto = { base64: media.base64, mimeType: media.mimeType, fileName: media.fileName };
+      }
+      const fields: Record<string, unknown> = {};
+      for (const q of answered) {
+        const value = answers[q.name];
+        if (q === WHEN || !value.length) continue;
+        fields[q.name] = Array.isArray(value) ? value.map((v) => t(v as TKey)) : show(q, value);
+      }
+      const moving = service!.id === 'moving';
+      if (moving) Object.assign(fields, { fromAddress: contact.area.trim(), toAddress: contact.to.trim() });
+      if (price) fields.estimate = priceText(price, t) + (price.per ? ` (${t(price.per)})` : '');
+      fields.language = lang === 'zh' ? '中文' : 'English';
+
+      await submitToGoogleSheet({
+        type: 'quote',
+        category: service!.id,
+        fields,
+        contact: {
+          name: contact.name.trim(),
+          phone: contact.phone.trim(),
+          email: '',
+          location: moving ? `${contact.area.trim()} → ${contact.to.trim()}` : contact.area.trim(),
+          preferredDate: show(WHEN, answers.when),
+          budget: '',
+          notes: contact.notes.trim(),
+        },
+        createdAt: new Date().toISOString(),
+        sitePhoto,
+      });
+      setStatus('sent');
+    } catch {
+      setStatus('failed');
+    } finally {
+      setUploaded(null);
+    }
+  };
+
+  const restart = () => {
+    changeMedia(null);
+    setDraft({ answers: {}, contact: { ...contact, notes: '' } });
+    setStatus('asking');
+  };
+
+  const step = answered.length + 2;
+  const steps = questions.length + 2;
 
   return (
     <div className="flex h-dvh flex-col bg-gray-50">
-      <header className="shrink-0 border-b border-gray-200 bg-white">
-        <div className="mx-auto flex h-14 max-w-2xl items-center justify-between px-4">
-          <Link to="/home" className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-teal-500 to-cyan-600">
-              <Wrench className="h-4 w-4 text-white" />
+      <Header />
+      {service && (
+        <div className="h-1 shrink-0 bg-gray-200" role="progressbar" aria-valuemin={0} aria-valuemax={steps} aria-valuenow={status === 'sent' ? steps : step - 1}>
+          <div className="h-full bg-teal-500 transition-[width] duration-500" style={{ width: `${(100 * (status === 'sent' ? steps : step - 1)) / steps}%` }} />
+        </div>
+      )}
+
+      <div ref={chatRef} className="flex-1 overflow-y-auto overscroll-contain motion-safe:scroll-smooth">
+        <div className="mx-auto flex min-h-full max-w-2xl flex-col px-4 py-5">
+          {!service ? (
+            <div className="my-auto">
+              <h1 className="text-center text-[27px] font-bold leading-tight text-gray-900 sm:text-4xl">{t('start_title')}</h1>
+              <p className="mt-2 text-balance text-center text-base text-gray-600 sm:text-lg">{t('start_sub')}</p>
+              <div className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-8 sm:grid-cols-4 sm:gap-3">
+                {services.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => answer('category', s.id)}
+                    className="flex min-h-[68px] items-center gap-3 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-left text-[17px] font-semibold leading-tight text-gray-900 shadow-sm transition hover:border-teal-500 active:scale-[.98] active:bg-teal-50 max-[350px]:gap-2.5 max-[350px]:px-3 max-[350px]:text-[15px] sm:min-h-32 sm:flex-col sm:justify-center sm:text-center"
+                  >
+                    <span className="text-[28px] leading-none sm:text-4xl" aria-hidden>{s.emoji}</span>
+                    {t(s.name)}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-6 flex justify-center gap-6 text-[15px] text-gray-600">
+                <Link to="/home#faq" className="py-2 underline-offset-4 hover:underline">{t('nav_faq')}</Link>
+                <Link to="/privacy" className="py-2 underline-offset-4 hover:underline">{t('nav_privacy')}</Link>
+              </p>
             </div>
-            <span className="font-bold text-gray-900">NZ Trade Hub</span>
-          </Link>
-          <button onClick={() => setLang(lang === 'en' ? 'zh' : 'en')}
-            className="flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1.5 text-sm font-semibold text-gray-700">
-            <Globe className="h-4 w-4" /> {lang === 'en' ? '中文' : 'EN'}
-          </button>
-        </div>
-      </header>
-
-      <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-2xl space-y-3 px-4 py-5">
-          {transcript}
-          <div ref={endRef} />
-        </div>
-      </div>
-
-      <div className="shrink-0 border-t border-gray-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto max-w-2xl space-y-2 px-4 pt-3 pb-[max(env(safe-area-inset-bottom),12px)]">
-          {canUndo && (
-            <button onClick={undo} className="flex items-center gap-1 text-sm text-gray-500">
-              <Undo2 className="h-4 w-4" /> {t('chat_undo')}
-            </button>
+          ) : (
+            <div className="mt-auto space-y-3" aria-live="polite">
+              <BotBubble>{t('q_category')}</BotBubble>
+              <UserBubble onEdit={locked ? undefined : () => askAgain('category')}>{t(service.name)}</UserBubble>
+              {answered.map((q) => {
+                const tip = TIPS[answers[q.name] as TKey];
+                return (
+                  <div key={q.name} className="space-y-3">
+                    {q === WHEN && <PriceCard estimate={price} />}
+                    <BotBubble>{t(q.ask)}</BotBubble>
+                    <UserBubble onEdit={locked ? undefined : () => askAgain(q.name)}>{show(q, answers[q.name])}</UserBubble>
+                    {tip && <BotBubble>⚠️ {t(tip)}</BotBubble>}
+                  </div>
+                );
+              })}
+              {typing && <TypingBubble />}
+              {!typing && next && (
+                <div key={next.name} className="space-y-3">
+                  {next === WHEN && <PriceCard estimate={price} />}
+                  <BotBubble>{t(next.ask)}</BotBubble>
+                </div>
+              )}
+              {!typing && !next && status !== 'sent' && (
+                <>
+                  <BotBubble>{t('ask_contact')}</BotBubble>
+                  <QuoteContact
+                    id={FORM}
+                    moving={service.id === 'moving'}
+                    contact={contact}
+                    onChange={(c) => setDraft((d) => ({ ...d, contact: c }))}
+                    media={media}
+                    onMedia={changeMedia}
+                    disabled={status === 'sending'}
+                    onSend={send}
+                  />
+                </>
+              )}
+              {status === 'sent' && (
+                <div className="rounded-3xl bg-white px-6 py-8 text-center shadow-sm ring-1 ring-gray-200" role="status">
+                  <CircleCheck className="mx-auto h-14 w-14 text-teal-600" aria-hidden />
+                  <h2 className="mt-3 text-2xl font-bold text-gray-900">{t('done_title')}</h2>
+                  <p className="mt-2 text-balance text-base leading-relaxed text-gray-700">{t('done_body')}</p>
+                  <p className="mt-1 text-xl font-bold text-gray-900">{contact.phone}</p>
+                  <p className="mt-4 text-sm text-gray-600">
+                    {t('done_more')} <a href={`mailto:${EMAIL}`} className="inline-block font-medium text-teal-700 underline">{EMAIL}</a>
+                  </p>
+                </div>
+              )}
+            </div>
           )}
-          {inputError && <p className="text-sm text-red-600">{inputError}</p>}
-          {composer}
         </div>
       </div>
+
+      {service && (
+        <div className="shrink-0 border-t border-gray-200 bg-white">
+          <div ref={barRef} tabIndex={-1} className="mx-auto max-w-2xl px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-1 outline-none">
+            {status === 'sent' ? (
+              <div className="flex gap-2 pt-2">
+                <button type="button" onClick={restart} className={primary}>{t('done_again')}</button>
+                <Link to="/home" className="flex min-h-[52px] w-full items-center justify-center rounded-2xl border border-gray-300 px-4 text-center text-[17px] font-semibold text-gray-800">
+                  {t('done_home')}
+                </Link>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center justify-between text-[15px] text-gray-600">
+                  <button
+                    type="button"
+                    onClick={() => askAgain(answered.at(-1)?.name ?? 'category')}
+                    disabled={status === 'sending'}
+                    className="-ml-2 flex min-h-11 items-center gap-1 rounded-lg px-2 font-medium hover:bg-gray-100 disabled:opacity-50"
+                  >
+                    <ChevronLeft className="h-4 w-4" aria-hidden /> {t('back')}
+                  </button>
+                  <span className="tabular-nums">{step} / {steps}</span>
+                </div>
+                <div className={typing ? 'invisible' : 'animate-in fade-in duration-200 motion-reduce:animate-none'}>
+                  {next ? (
+                    <AnswerBar key={next.name} q={next} onAnswer={(value) => answer(next.name, value)} />
+                  ) : (
+                    <>
+                      {status === 'failed' && (
+                        <p className="pb-2 text-[15px] font-medium text-red-600" role="alert">
+                          {t('err_send')} {t('err_still')} <a href={`mailto:${EMAIL}`} className="inline-block underline">{EMAIL}</a>
+                        </p>
+                      )}
+                      <button type="submit" form={FORM} disabled={status === 'sending'} className={primary}>
+                        {status === 'sending' && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
+                        {status !== 'sending' ? t('submit') : uploaded === null ? t('sending') : `${t('uploading')} ${uploaded}%`}
+                      </button>
+                      <p className="pt-2 text-center text-[13px] text-gray-600">
+                        {t('only_for_quote')} <Link to="/privacy" className="underline">{t('nav_privacy')}</Link>
+                      </p>
+                    </>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
-  );
-}
-
-function BotBubble({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex items-end gap-2">
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-teal-500 to-cyan-600">
-        <Wrench className="h-4 w-4 text-white" />
-      </div>
-      <div className="max-w-[80%] rounded-2xl rounded-bl-md bg-white px-4 py-2.5 text-[15px] leading-relaxed text-gray-900 shadow-sm">
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function UserBubble({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex justify-end">
-      <div className="max-w-[80%] rounded-2xl rounded-br-md bg-teal-600 px-4 py-2.5 text-[15px] leading-relaxed text-white">
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function TypingBubble() {
-  return (
-    <BotBubble>
-      <span className="flex gap-1 py-1.5">
-        {[0, 150, 300].map((d) => (
-          <span key={d} className="h-2 w-2 animate-bounce rounded-full bg-gray-400" style={{ animationDelay: `${d}ms` }} />
-        ))}
-      </span>
-    </BotBubble>
-  );
-}
-
-function Chip({ children, onClick, active, muted, className = '' }: {
-  children: React.ReactNode; onClick: () => void; active?: boolean; muted?: boolean; className?: string;
-}) {
-  const tone = active
-    ? 'border-teal-600 bg-teal-600 text-white'
-    : muted
-      ? 'border-gray-200 bg-gray-100 text-gray-500'
-      : 'border-teal-200 bg-white text-teal-800 active:bg-teal-50';
-  return (
-    <button type="button" onClick={onClick}
-      className={`flex min-h-11 items-center gap-1.5 rounded-2xl border px-4 py-2 text-[15px] font-medium ${tone} ${className}`}>
-      {children}
-    </button>
   );
 }

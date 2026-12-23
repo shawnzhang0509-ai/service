@@ -13,9 +13,6 @@ export async function compressImageFile(file: File): Promise<CompressedImage> {
   if (!file.type.startsWith('image/')) {
     throw new Error('NOT_IMAGE');
   }
-  if (file.size > 10 * 1024 * 1024) {
-    throw new Error('TOO_LARGE');
-  }
 
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, MAX_WIDTH / bitmap.width);
