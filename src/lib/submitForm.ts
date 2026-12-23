@@ -55,13 +55,17 @@ async function sendToBrain(p: SheetFormPayload): Promise<void> {
   }
 }
 
+/** So the Sheet keeps the phone as text: a bare 0211234567 turns into a number and loses its 0, and a + can start a formula. */
+const sheetPhone = (phone = '') =>
+  phone.replace(/^\+64[\s(-]*0?[\s)]*/, '0').replace(/^\+/, '00 ').replace(/^(0[34679]|\d{3})(?=\d)/, '$1 ');
+
 /** POST JSON to Google Apps Script web app (writes a row to the linked Sheet), and a copy to brain. */
 export async function submitToGoogleSheet(payload: SheetFormPayload): Promise<void> {
   void sendToBrain(payload);
   const response = await fetch(GOOGLE_SCRIPT_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ ...payload, contact: { ...payload.contact, phone: sheetPhone(payload.contact?.phone) } }),
   });
 
   const text = await response.text();

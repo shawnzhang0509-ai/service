@@ -3,6 +3,7 @@
  * 1. 全选复制到 Sheet → 扩展程序 → Apps Script
  * 2. 保存 → 部署 → 新部署 → 网页应用 → 执行身份：我 → 谁可以访问：任何人
  * 3. 编辑器里先运行 authorizeDriveAndEmail() 授权 Drive + 发信，再运行 testAppend() 测写入
+ * 改过代码后：部署 → 管理部署 → 编辑（铅笔）→ 版本选「新版本」→ 部署。网址不变，不做这步不生效。
  */
 const SHEET_NAME = 'Sheet1';
 const NOTIFY_EMAIL = '359507210@qq.com'; // 留空 '' 则不发邮件
@@ -47,7 +48,7 @@ function doPost(e) {
       JSON.stringify(body.fields || {}),
       contact.notes || '',
       photoUrl || '',
-    ]);
+    ].map(asText));
 
     const emailResult = sendSubmissionEmail(body, ss.getUrl(), photoUrl);
 
@@ -122,6 +123,11 @@ function handleVideoChunk(body) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
+/** 前面加 '，Sheet 就当文字存：手机号开头的 0 不会丢，别人填的 = 也不会变成公式 */
+function asText(value) {
+  return /^([=+\-@]|0\d)/.test(value) ? "'" + value : value;
+}
+
 function ensureHeaders(sheet) {
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(HEADERS);
@@ -166,7 +172,10 @@ function saveSitePhoto(body) {
   const bytes = Utilities.base64Decode(photo.base64);
   const blob = Utilities.newBlob(bytes, photo.mimeType || 'image/jpeg', fileName);
   const file = getUploadFolder().createFile(blob);
-  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  // 客人的照片要转给师傅看，有链接就能打开；师傅的执照不公开，只有这个 Google 账号能看
+  if (body.type !== 'provider') {
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  }
   return file.getUrl();
 }
 
