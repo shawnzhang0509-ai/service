@@ -47,8 +47,9 @@ export async function uploadVideoInChunks(
     });
 
     const text = await response.text();
-    const result = JSON.parse(text) as { ok?: boolean; error?: string; url?: string };
-    if (result.ok === false) {
+    const result = JSON.parse(text) as { ok?: boolean; error?: string; url?: string; emailSent?: boolean };
+    // emailSent: a script too old for videos took this piece for a form, so don't send it the rest
+    if (result.ok === false || 'emailSent' in result) {
       throw new Error(result.error || 'Video upload failed');
     }
 

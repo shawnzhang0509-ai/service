@@ -1,7 +1,8 @@
 import { compressImageFile } from '@/lib/compressImage';
 import type { SitePhotoPayload } from '@/types';
 
-const VIDEO_MAX_BYTES = 100 * 1024 * 1024;
+/** The most Google's script can save as one file. */
+const VIDEO_MAX_BYTES = 50 * 1024 * 1024;
 const VIDEO_TYPES = new Set(['video/mp4', 'video/webm', 'video/quicktime', 'video/x-msvideo']);
 
 export async function processMediaFile(file: File): Promise<SitePhotoPayload> {
