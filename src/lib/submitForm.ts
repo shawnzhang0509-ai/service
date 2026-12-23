@@ -59,8 +59,8 @@ async function sendToBrain(p: SheetFormPayload): Promise<void> {
 const sheetPhone = (phone = '') =>
   phone.replace(/^\+64[\s(-]*0?[\s)]*/, '0').replace(/^\+/, '00 ').replace(/^(0[34679]|\d{3})(?=\d)/, '$1 ');
 
-/** POST JSON to Google Apps Script web app (writes a row to the linked Sheet), and a copy to brain. */
-export async function submitToGoogleSheet(payload: SheetFormPayload): Promise<void> {
+/** POST JSON to Google Apps Script web app (writes a row to the linked Sheet), and a copy to brain. False: the form is in, its photo isn't. */
+export async function submitToGoogleSheet(payload: SheetFormPayload): Promise<boolean> {
   void sendToBrain(payload);
   const response = await fetch(GOOGLE_SCRIPT_URL, {
     method: 'POST',
@@ -68,19 +68,8 @@ export async function submitToGoogleSheet(payload: SheetFormPayload): Promise<vo
     body: JSON.stringify({ ...payload, contact: { ...payload.contact, phone: sheetPhone(payload.contact?.phone) } }),
   });
 
-  const text = await response.text();
-  try {
-    const data = JSON.parse(text) as { ok?: boolean; error?: string };
-    if (data.ok === false) {
-      throw new Error(data.error || 'Submission failed');
-    }
-  } catch (err) {
-    if (err instanceof SyntaxError) {
-      if (!response.ok) {
-        throw new Error('Submission failed');
-      }
-      return;
-    }
-    throw err;
-  }
+  // Google's own error pages are not JSON, so they throw here too
+  const data = await response.json() as { ok?: boolean; error?: string; photoUrl?: string | null };
+  if (!data.ok) throw new Error(data.error || 'Submission failed');
+  return !payload.sitePhoto || !!data.photoUrl;
 }

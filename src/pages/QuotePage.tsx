@@ -116,6 +116,7 @@ export default function QuotePage() {
   const [typing, setTyping] = useState(false);
   const [status, setStatus] = useState<'asking' | 'sending' | 'failed' | 'sent'>('asking');
   const [uploaded, setUploaded] = useState<number | null>(null);
+  const [fileLost, setFileLost] = useState(false);
   const timer = useRef<number>(undefined);
   const chatRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -182,8 +183,9 @@ export default function QuotePage() {
       let sitePhoto;
       if (media?.mediaKind === 'video' && media.file) {
         setUploaded(0);
-        const url = await uploadVideoInChunks(media.file, setUploaded);
-        sitePhoto = { url, mimeType: media.mimeType, fileName: media.fileName };
+        // the job matters more than its video: if the upload fails, the form goes without it
+        const url = await uploadVideoInChunks(media.file, setUploaded).catch(() => '');
+        if (url) sitePhoto = { url, mimeType: media.mimeType, fileName: media.fileName };
       } else if (media?.base64) {
         sitePhoto = { base64: media.base64, mimeType: media.mimeType, fileName: media.fileName };
       }
@@ -196,9 +198,10 @@ export default function QuotePage() {
       const moving = service!.id === 'moving';
       if (moving) Object.assign(fields, { fromAddress: contact.area.trim(), toAddress: contact.to.trim() });
       if (price) fields.estimate = priceText(price, t) + (price.per ? ` (${t(price.per)})` : '');
+      if (media && !sitePhoto) fields.video = '没传上去';
       fields.language = lang === 'zh' ? '中文' : 'English';
 
-      await submitToGoogleSheet({
+      const saved = await submitToGoogleSheet({
         type: 'quote',
         category: service!.id,
         fields,
@@ -214,6 +217,7 @@ export default function QuotePage() {
         createdAt: new Date().toISOString(),
         sitePhoto,
       });
+      setFileLost(!!media && !(sitePhoto && saved));
       setStatus('sent');
     } catch {
       setStatus('failed');
@@ -305,8 +309,9 @@ export default function QuotePage() {
                 <div className="rounded-3xl bg-white px-6 py-8 text-center shadow-sm ring-1 ring-gray-200" role="status">
                   <CircleCheck className="mx-auto h-14 w-14 text-teal-600" aria-hidden />
                   <h2 className="mt-3 text-2xl font-bold text-gray-900">{t('done_title')}</h2>
-                  <p className="mt-2 text-balance text-base leading-relaxed text-gray-700">{t('done_body')}</p>
+                  <p className="mt-2 break-keep text-base leading-relaxed text-gray-700 text-balance [overflow-wrap:anywhere]">{t('done_body')}</p>
                   <p className="mt-1 text-xl font-bold text-gray-900">{contact.phone}</p>
+                  {fileLost && <p className="mt-4 rounded-2xl break-keep bg-amber-50 px-3 py-3 text-base text-amber-900 [overflow-wrap:anywhere]">{t('file_lost')}</p>}
                   <p className="mt-4 text-sm text-gray-600">
                     {t('done_more')} <a href={`mailto:${EMAIL}`} className="inline-block font-medium text-teal-700 underline">{EMAIL}</a>
                   </p>

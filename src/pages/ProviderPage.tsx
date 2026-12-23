@@ -96,6 +96,7 @@ export default function ProviderPage() {
   const [file, setFile] = useState<SitePhotoSubmitPayload | null>(null);
   const [opening, setOpening] = useState(false);
   const [fileError, setFileError] = useState(false);
+  const [fileLost, setFileLost] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<Field | 'work', TKey>>>({});
   const [status, setStatus] = useState<'filling' | 'sending' | 'failed' | 'sent'>('filling');
   const formRef = useRef<HTMLFormElement>(null);
@@ -136,7 +137,7 @@ export default function ProviderPage() {
 
     setStatus('sending');
     try {
-      await submitToGoogleSheet({
+      const saved = await submitToGoogleSheet({
         type: 'provider',
         category: services.filter((s) => work.includes(s.name)).map((s) => s.id).join(', '),
         createdAt: new Date().toISOString(),
@@ -154,6 +155,7 @@ export default function ProviderPage() {
         },
         sitePhoto: file ?? undefined,
       });
+      setFileLost(!saved);
       setStatus('sent');
       window.scrollTo(0, 0);
     } catch {
@@ -186,8 +188,9 @@ export default function ProviderPage() {
         <div className="mx-auto max-w-lg rounded-3xl bg-white px-6 py-10 text-center shadow-sm ring-1 ring-gray-200">
           <CircleCheck className="mx-auto h-14 w-14 text-teal-600" aria-hidden />
           <h1 className="mt-3 text-2xl font-bold text-gray-900">{t('pro_done')}</h1>
-          <p className="mt-2 text-balance text-base text-gray-700">{t('pro_done_body')}</p>
+          <p className="mt-2 break-keep text-base text-gray-700 text-balance [overflow-wrap:anywhere]">{t('pro_done_body')}</p>
           <p className="mt-1 text-xl font-bold text-gray-900">{text.phone}</p>
+          {fileLost && <p className="mt-4 rounded-2xl break-keep bg-amber-50 px-3 py-3 text-base text-amber-900 [overflow-wrap:anywhere]">{t('file_lost')}</p>}
           <p className="mt-4 text-sm text-gray-600">
             {t('done_more')} <a href={`mailto:${EMAIL}`} className="inline-block font-medium text-teal-700 underline">{EMAIL}</a>
           </p>
