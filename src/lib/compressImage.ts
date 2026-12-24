@@ -1,15 +1,10 @@
+import type { Attachment } from '@/types';
+
 const MAX_WIDTH = 1600;
 const MAX_BYTES = 1.5 * 1024 * 1024;
 const JPEG_QUALITY_START = 0.85;
 
-export interface CompressedImage {
-  base64: string;
-  mimeType: string;
-  fileName: string;
-  previewUrl: string;
-}
-
-export async function compressImageFile(file: File): Promise<CompressedImage> {
+export async function compressImageFile(file: File): Promise<Attachment> {
   if (!file.type.startsWith('image/')) {
     throw new Error('NOT_IMAGE');
   }
@@ -34,27 +29,11 @@ export async function compressImageFile(file: File): Promise<CompressedImage> {
     blob = await canvasToBlob(canvas, quality);
   }
 
-  const base64 = await blobToBase64(blob);
-  const previewUrl = URL.createObjectURL(blob);
-  const fileName = file.name.replace(/\.[^.]+$/, '') + '.jpg';
-
-  return { base64, mimeType: 'image/jpeg', fileName, previewUrl };
+  return { file: blob, fileName: file.name.replace(/\.[^.]+$/, '') + '.jpg' };
 }
 
 function canvasToBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('BLOB'))), 'image/jpeg', quality);
-  });
-}
-
-function blobToBase64(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = reader.result as string;
-      resolve(result.split(',')[1] ?? '');
-    };
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
   });
 }

@@ -6,11 +6,12 @@ import { usePageHead } from '@/hooks/use-page-head';
 import { services } from '@/data/services';
 import { EMAIL } from '@/data/site';
 import { compressImageFile } from '@/lib/compressImage';
-import { submitToGoogleSheet } from '@/lib/submitForm';
+import { submitForm } from '@/lib/submitForm';
 import type { TKey } from '@/i18n/translations';
-import type { SitePhotoSubmitPayload } from '@/types';
+import type { Attachment } from '@/types';
 
-const PDF_MAX_BYTES = 8 * 1024 * 1024;
+/** The biggest PDF brain takes. */
+const PDF_MAX_BYTES = 10 * 1024 * 1024;
 
 const WORK = services.map((s) => s.name);
 const EXPERIENCE: TKey[] = ['exp_1_3', 'exp_3_5', 'exp_5_10', 'exp_10'];
@@ -18,22 +19,10 @@ const INSURANCE: TKey[] = ['ins_yes', 'ins_no', 'ins_applying'];
 const LICENCES: TKey[] = ['lic_elec', 'lic_plumb', 'lic_lbp', 'lic_other', 'lic_none'];
 const HOURS: TKey[] = ['hours_weekday', 'hours_evening', 'hours_weekend', 'hours_any'];
 
-function readAsBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
-}
-
 /** A PDF as it is, a photo made smaller. Throws on anything else, and on a photo this browser cannot open. */
-async function toUpload(file: File): Promise<SitePhotoSubmitPayload> {
-  if (file.type === 'application/pdf' && file.size <= PDF_MAX_BYTES) {
-    return { base64: await readAsBase64(file), mimeType: file.type, fileName: file.name };
-  }
-  const { base64, mimeType, fileName } = await compressImageFile(file);
-  return { base64, mimeType, fileName };
+async function toUpload(file: File): Promise<Attachment> {
+  if (file.type === 'application/pdf' && file.size <= PDF_MAX_BYTES) return { file, fileName: file.name };
+  return compressImageFile(file);
 }
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
@@ -93,7 +82,7 @@ export default function ProviderPage() {
   const [licences, setLicences] = useState<TKey[]>([]);
   const [hours, setHours] = useState<TKey[]>([]);
   const [text, setText] = useState(NOTHING);
-  const [file, setFile] = useState<SitePhotoSubmitPayload | null>(null);
+  const [file, setFile] = useState<Attachment | null>(null);
   const [opening, setOpening] = useState(false);
   const [fileError, setFileError] = useState(false);
   const [fileLost, setFileLost] = useState(false);
@@ -137,7 +126,7 @@ export default function ProviderPage() {
 
     setStatus('sending');
     try {
-      const saved = await submitToGoogleSheet({
+      const saved = await submitForm({
         type: 'provider',
         category: services.filter((s) => work.includes(s.name)).map((s) => s.id).join(', '),
         createdAt: new Date().toISOString(),
@@ -153,8 +142,7 @@ export default function ProviderPage() {
           name: text.name.trim(), phone: text.phone.trim(), email: text.email.trim(), location: text.area.trim(),
           preferredDate: '', budget: '', notes: text.notes.trim(),
         },
-        sitePhoto: file ?? undefined,
-      });
+      }, file);
       setFileLost(!saved);
       setStatus('sent');
       window.scrollTo(0, 0);
