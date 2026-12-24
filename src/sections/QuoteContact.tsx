@@ -126,8 +126,9 @@ export default function QuoteContact({ id, moving, contact, onChange, media, onM
         {box('notes', 'f_notes', 'ph_notes', { enterKeyHint: 'send' })}
         {media ? (
           <div className="flex items-center gap-3 px-4 py-3">
+            {/* #t: without it a video is a black square on an iPhone */}
             {media.mediaKind === 'video'
-              ? <video src={media.previewUrl} muted playsInline className="h-14 w-14 rounded-lg bg-black object-cover" />
+              ? <video src={`${media.previewUrl}#t=0.001`} preload="metadata" muted playsInline className="h-14 w-14 rounded-lg bg-black object-cover" />
               : <img src={media.previewUrl} alt="" className="h-14 w-14 rounded-lg object-cover" />}
             <span className="min-w-0 flex-1 truncate text-[15px] text-gray-700">{media.fileName}</span>
             <button type="button" onClick={() => onMedia(null)} className="flex min-h-11 items-center gap-1 px-1 text-[15px] text-gray-600">

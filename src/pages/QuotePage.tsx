@@ -9,8 +9,7 @@ import { usePageHead } from '@/hooks/use-page-head';
 import { getService, questionsFor, services, TIPS, WHEN, type Answers, type Question } from '@/data/services';
 import { EMAIL } from '@/data/site';
 import { estimate, priceText } from '@/lib/estimate';
-import { submitToGoogleSheet } from '@/lib/submitForm';
-import { uploadVideoInChunks } from '@/lib/uploadVideo';
+import { submitForm } from '@/lib/submitForm';
 import type { TKey } from '@/i18n/translations';
 import type { SitePhotoPayload } from '@/types';
 
@@ -180,15 +179,6 @@ export default function QuotePage() {
   const send = async () => {
     setStatus('sending');
     try {
-      let sitePhoto;
-      if (media?.mediaKind === 'video' && media.file) {
-        setUploaded(0);
-        // the job matters more than its video: if the upload fails, the form goes without it
-        const url = await uploadVideoInChunks(media.file, setUploaded).catch(() => '');
-        if (url) sitePhoto = { url, mimeType: media.mimeType, fileName: media.fileName };
-      } else if (media?.base64) {
-        sitePhoto = { base64: media.base64, mimeType: media.mimeType, fileName: media.fileName };
-      }
       const fields: Record<string, unknown> = {};
       for (const q of answered) {
         const value = answers[q.name];
@@ -198,10 +188,9 @@ export default function QuotePage() {
       const moving = service!.id === 'moving';
       if (moving) Object.assign(fields, { fromAddress: contact.area.trim(), toAddress: contact.to.trim() });
       if (price) fields.estimate = priceText(price, t) + (price.per ? ` (${t(price.per)})` : '');
-      if (media && !sitePhoto) fields.video = '没传上去';
       fields.language = lang === 'zh' ? '中文' : 'English';
 
-      const saved = await submitToGoogleSheet({
+      const saved = await submitForm({
         type: 'quote',
         category: service!.id,
         fields,
@@ -215,9 +204,8 @@ export default function QuotePage() {
           notes: contact.notes.trim(),
         },
         createdAt: new Date().toISOString(),
-        sitePhoto,
-      });
-      setFileLost(!!media && !(sitePhoto && saved));
+      }, media, setUploaded);
+      setFileLost(!saved);
       setStatus('sent');
     } catch {
       setStatus('failed');
@@ -357,7 +345,7 @@ export default function QuotePage() {
                       )}
                       <button type="submit" form={FORM} disabled={status === 'sending'} className={primary}>
                         {status === 'sending' && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
-                        {status !== 'sending' ? t('submit') : uploaded === null ? t('sending') : `${t('uploading')} ${uploaded}%`}
+                        {status !== 'sending' ? t('submit') : uploaded === null || uploaded === 100 ? t('sending') : `${t('uploading')} ${uploaded}%`}
                       </button>
                       <p className="pt-2 text-center text-[13px] text-gray-600">
                         {t('only_for_quote')} <Link to="/privacy" className="underline">{t('nav_privacy')}</Link>
