@@ -8,7 +8,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { usePageHead } from '@/hooks/use-page-head';
 import { getService, questionsFor, services, TIPS, WHEN, type Answers, type Question } from '@/data/services';
 import { EMAIL } from '@/data/site';
-import { estimate, moveLines, priceText } from '@/lib/estimate';
+import { estimate, priceLines, priceText } from '@/lib/estimate';
 import { submitForm } from '@/lib/submitForm';
 import type { TKey } from '@/i18n/translations';
 import type { SitePhotoPayload } from '@/types';
@@ -19,7 +19,7 @@ interface Draft {
 }
 
 /** New name when an answer is renamed or taken out: an old draft would show it as code. */
-const DRAFT = 'nz-trade-hub-quote-2';
+const DRAFT = 'nz-trade-hub-quote-3';
 const FORM = 'quote-contact';
 const NOBODY: Contact = { name: '', phone: '', area: '', to: '', notes: '' };
 const COLS = { 3: 'grid-cols-3', 4: 'grid-cols-4', 5: 'grid-cols-5' };
@@ -194,7 +194,7 @@ export default function QuotePage() {
       }
       const moving = service!.id === 'moving';
       if (moving) Object.assign(fields, { fromAddress: contact.area.trim(), toAddress: contact.to.trim() });
-      const covers = price && (price.per ? t(price.per) : moveLines(price, t).join(' · '));
+      const covers = price && (price.per ? t(price.per) : priceLines(price, t).join(' · '));
       if (price) fields.estimate = priceText(price, t) + (covers ? ` (${covers})` : '');
       fields.language = lang === 'zh' ? '中文' : 'English';
 

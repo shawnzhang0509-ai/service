@@ -28,9 +28,10 @@ export interface Service {
 }
 
 const bedrooms: Question = { name: 'bedroomCount', ask: 'q_bedrooms', options: ['n1', 'n2', 'n3', 'n4', 'n5p'], cols: 5 };
+const items: TKey[] = ['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9', 'n10p'];
 const describe = (when: Question['when']): Question => ({ name: 'description', ask: 'q_describe', placeholder: 'ph_describe', when });
 
-/** Two to four easy questions each: only what changes the price, nothing a customer would have to look up. */
+/** Two to five easy questions each: only what changes the price, nothing a customer would have to look up. */
 export const services: Service[] = [
   {
     id: 'cleaning',
@@ -72,6 +73,12 @@ export const services: Service[] = [
         options: ['fix_repair', 'fix_replace', 'unsure'],
         when: (a) => a.issueType === 'plumb_toilet' || a.issueType === 'plumb_hot',
       },
+      {
+        name: 'hotWaterType',
+        ask: 'q_hot_type',
+        options: ['hot_tank', 'hot_gas'],
+        when: (a) => a.issueType === 'plumb_hot' && a.repairOrReplace === 'fix_replace',
+      },
       describe((a) => a.issueType === 'plumb_install' || a.issueType === 'opt_other'),
     ],
     sample: { label: 'sample_plumbing', answers: { issueType: 'plumb_tap' } },
@@ -86,16 +93,18 @@ export const services: Service[] = [
         ask: 'q_elec',
         options: ['elec_fault', 'elec_light', 'elec_socket', 'elec_oven', 'elec_board', 'elec_check', 'elec_ev', 'opt_other'],
       },
+      { name: 'socketJob', ask: 'q_socket', options: ['socket_new', 'socket_swap'], when: (a) => a.projectType === 'elec_socket' },
+      { name: 'bedroomCount', ask: 'q_house_bedrooms', options: ['n1_2', 'n3', 'n4', 'n5p'], cols: 4, when: (a) => a.projectType === 'elec_board' },
       {
         name: 'itemCount',
         ask: 'q_items',
-        options: ['n1', 'n2_3', 'n4_6', 'n7p'],
-        cols: 4,
+        options: items,
+        cols: 5,
         when: (a) => a.projectType === 'elec_light' || a.projectType === 'elec_socket',
       },
       describe((a) => a.projectType === 'opt_other'),
     ],
-    sample: { label: 'sample_electrical', answers: { projectType: 'elec_light', itemCount: 'n2_3' } },
+    sample: { label: 'sample_electrical', answers: { projectType: 'elec_light', itemCount: 'n3' } },
   },
   {
     id: 'painting',
@@ -115,6 +124,9 @@ export const services: Service[] = [
         cols: 4,
         when: (a) => a.paintArea === 'paint_inside' || a.paintArea === 'paint_outside' || a.paintArea === 'paint_roof',
       },
+      { name: 'storeys', ask: 'q_storeys', options: ['storeys_1', 'storeys_2'], when: (a) => a.paintArea === 'paint_outside' || a.paintArea === 'paint_roof' },
+      { name: 'roofType', ask: 'q_roof', options: ['roof_metal', 'roof_tile'], when: (a) => a.paintArea === 'paint_roof' },
+      { name: 'deckSize', ask: 'q_deck', options: ['deck_small', 'deck_mid', 'deck_large'], when: (a) => a.paintArea === 'paint_deck' },
       describe((a) => a.paintArea === 'opt_other'),
       { name: 'surfaceCondition', ask: 'q_condition', options: ['cond_good', 'cond_worn', 'cond_bad', 'unsure'], when: (a) => a.paintArea !== 'opt_other' },
     ],
@@ -145,9 +157,9 @@ export const services: Service[] = [
       {
         name: 'furnitureType',
         ask: 'q_furn',
-        options: ['furn_bed', 'furn_wardrobe', 'furn_desk', 'furn_shelf', 'furn_outdoor', 'furn_mix'],
+        options: ['furn_bed', 'furn_wardrobe', 'furn_wardrobe_big', 'furn_desk', 'furn_shelf', 'furn_outdoor', 'furn_mix'],
       },
-      { name: 'itemCount', ask: 'q_items', options: ['n1', 'n2_3', 'n4_6', 'n7p'], cols: 4 },
+      { name: 'itemCount', ask: 'q_items', options: items, cols: 5 },
     ],
     sample: { label: 'sample_furniture', answers: { furnitureType: 'furn_bed', itemCount: 'n1' } },
   },
@@ -160,7 +172,7 @@ export const services: Service[] = [
       {
         name: 'damageLevel',
         ask: 'q_fence_damage',
-        options: ['damage_small', 'damage_section', 'damage_lots', 'unsure'],
+        options: ['damage_small', 'damage_section', 'damage_sections', 'damage_lots', 'unsure'],
         when: (a) => a.serviceType === 'fence_repair',
       },
       {
