@@ -111,11 +111,12 @@ const dollars = (n: number) => `$${n.toLocaleString('en-NZ')}`;
 export const priceText = ({ range: [low, high], andUp }: Estimate, t: (key: TKey) => string) =>
   andUp ? `${dollars(low)} ${t('price_from')}` : `${dollars(low)} – ${dollars(high)}`;
 
-const halves = (hours: number) => Math.round(hours * 2) / 2;
+/** Out to the half hour: 1.75–2.25 is said as 1.5–2.5. */
+const halves = ([a, b]: Range) => `${Math.floor(a * 2) / 2}–${Math.ceil(b * 2) / 2}`;
 
-/** What a move's price pays for, a line each: "3 movers + truck, about 6–8 hours", then the packing. */
+/** What a move's price pays for, a line each: "3 movers + truck, about 5–7 hours", then the packing. */
 export const moveLines = ({ crew, shared, packing }: Estimate, t: (key: TKey) => string): string[] => [
-  ...(crew ? [t(crew.movers === 2 ? 'crew_2' : 'crew_3').replace('{h}', crew.hours.map(halves).join('–'))] : []),
+  ...(crew ? [t(crew.movers === 2 ? 'crew_2' : 'crew_3').replace('{h}', halves(crew.hours))] : []),
   ...(shared ? [t('truck_shared')] : []),
   ...(packing ? [t('packing_in')] : []),
 ];

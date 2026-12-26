@@ -63,8 +63,8 @@ export const MOVING_LOCAL: Partial<Record<TKey, Crew & { stairs: number }>> = {
   move_few: { movers: 2, hours: [1.5, 2], stairs: 0.25 },
   move_1: { movers: 2, hours: [2, 3], stairs: 0.5 },
   move_2: { movers: 2, hours: [3, 4], stairs: 0.5 },
-  move_3: { movers: 3, hours: [4, 5.5], stairs: 1 },
-  move_4: { movers: 3, hours: [6, 8], stairs: 1 },
+  move_3: { movers: 2, hours: [5, 7], stairs: 1 },
+  move_4: { movers: 3, hours: [5, 7], stairs: 1 },
   move_5p: { movers: 3, hours: [8, 10], stairs: 1 },
 };
 /* To another city, the whole move: 1–3 hours' drive, further on the same island, or across Cook Strait. */
@@ -75,7 +75,7 @@ export const MOVING_FAR: Grid = {
 };
 /** Packing by the movers, boxes included. */
 export const PACKING: Table = {
-  move_few: [120, 180], move_1: [550, 800], move_2: [750, 1100], move_3: [1050, 1500], move_4: [1400, 2100], move_5p: [1750, 2600],
+  move_few: [120, 180], move_1: [550, 800], move_2: [750, 1100], move_3: [1100, 1600], move_4: [1600, 2400], move_5p: [2000, 3000],
 };
 
 /* Furniture: each piece, then times how many. */
