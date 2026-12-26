@@ -1,7 +1,7 @@
 import type { TKey } from '@/i18n/translations';
 import type { Answers } from '@/data/services';
 import * as price from '@/data/pricing';
-import type { Range } from '@/data/pricing';
+import type { Crew, Range } from '@/data/pricing';
 
 export interface Estimate {
   range: Range;
@@ -9,9 +9,16 @@ export interface Estimate {
   per?: 'per_callout' | 'per_visit' | 'per_metre';
   /** No top end: only the low price is shown. */
   andUp?: boolean;
+  /** A move charged by the hour: who comes, and for how long. */
+  crew?: Crew;
+  /** A few things to another city go on a truck with other people's. */
+  shared?: boolean;
+  /** Packing is in the price. */
+  packing?: boolean;
 }
 
 const BEDROOMS: Partial<Record<TKey, number>> = { n1: 1, n2: 2, n3: 3, n4: 4, n5p: 5 };
+const HARD_ENDS: Partial<Record<TKey, number>> = { stairs_none: 0, stairs_one: 1, stairs_both: 2 };
 
 const plus = ([a, b]: Range, [c, d]: Range = [0, 0], times = 1): Range => [a + c * times, b + d * times];
 const by = ([a, b]: Range, [c, d]: Range = [1, 1]): Range => [a * c, b * d];
@@ -66,8 +73,12 @@ const byService: Record<string, (a: Answers) => Estimate | null> = {
 
   moving(a) {
     const size = key(a, 'loadSize');
-    const range = price.MOVING[key(a, 'moveType')]?.[size];
-    return range ? { range: a.needPacking === 'pack_yes' ? plus(range, price.PACKING[size]) : range } : null;
+    const local = a.moveType === 'move_local' ? price.MOVING_LOCAL[size] : undefined;
+    const crew = local && { movers: local.movers, hours: plus(local.hours, [local.stairs, local.stairs], HARD_ENDS[key(a, 'stairsOrLongWalk')]) };
+    const range = crew ? plus(by(crew.hours, price.MOVERS_HOUR[crew.movers]), price.MOVERS_CALLOUT) : price.MOVING_FAR[key(a, 'moveType')]?.[size];
+    if (!range) return null;
+    const packing = a.needPacking === 'pack_yes';
+    return { range: packing ? plus(range, price.PACKING[size]) : range, crew, shared: !crew && size === 'move_few', packing };
   },
 
   furniture(a) {
@@ -99,3 +110,13 @@ const dollars = (n: number) => `$${n.toLocaleString('en-NZ')}`;
 
 export const priceText = ({ range: [low, high], andUp }: Estimate, t: (key: TKey) => string) =>
   andUp ? `${dollars(low)} ${t('price_from')}` : `${dollars(low)} – ${dollars(high)}`;
+
+/** Out to the half hour: 1.75–2.25 is said as 1.5–2.5. */
+const halves = ([a, b]: Range) => `${Math.floor(a * 2) / 2}–${Math.ceil(b * 2) / 2}`;
+
+/** What a move's price pays for, a line each: "3 movers + truck, about 5–7 hours", then the packing. */
+export const moveLines = ({ crew, shared, packing }: Estimate, t: (key: TKey) => string): string[] => [
+  ...(crew ? [t(crew.movers === 2 ? 'crew_2' : 'crew_3').replace('{h}', halves(crew.hours))] : []),
+  ...(shared ? [t('truck_shared')] : []),
+  ...(packing ? [t('packing_in')] : []),
+];
