@@ -125,11 +125,17 @@ export const services: Service[] = [
     name: 'cat_moving',
     emoji: '🚚',
     questions: [
-      { name: 'loadSize', ask: 'q_move_size', options: ['move_few', 'move_1', 'move_2', 'move_3', 'move_4p', 'unsure'] },
-      { name: 'moveType', ask: 'q_move_where', options: ['move_local', 'move_far'] },
+      { name: 'loadSize', ask: 'q_move_size', options: ['move_few', 'move_1', 'move_2', 'move_3', 'move_4', 'move_5p', 'unsure'] },
+      { name: 'moveType', ask: 'q_move_where', options: ['move_local', 'move_near', 'move_long', 'move_island'] },
+      {
+        name: 'stairsOrLongWalk',
+        ask: 'q_move_stairs',
+        options: ['stairs_none', 'stairs_one', 'stairs_both'],
+        when: (a) => a.moveType === 'move_local',
+      },
       { name: 'needPacking', ask: 'q_move_pack', options: ['pack_yes', 'pack_no'] },
     ],
-    sample: { label: 'sample_moving', answers: { loadSize: 'move_2', moveType: 'move_local', needPacking: 'pack_no' } },
+    sample: { label: 'sample_moving', answers: { loadSize: 'move_2', moveType: 'move_local', stairsOrLongWalk: 'stairs_none', needPacking: 'pack_no' } },
   },
   {
     id: 'furniture',

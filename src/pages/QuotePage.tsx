@@ -8,7 +8,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { usePageHead } from '@/hooks/use-page-head';
 import { getService, questionsFor, services, TIPS, WHEN, type Answers, type Question } from '@/data/services';
 import { EMAIL } from '@/data/site';
-import { estimate, priceText } from '@/lib/estimate';
+import { estimate, moveText, priceText } from '@/lib/estimate';
 import { submitForm } from '@/lib/submitForm';
 import type { TKey } from '@/i18n/translations';
 import type { SitePhotoPayload } from '@/types';
@@ -18,7 +18,8 @@ interface Draft {
   contact: Contact;
 }
 
-const DRAFT = 'nz-trade-hub-quote';
+/** New name when an answer is renamed or taken out: an old draft would show it as code. */
+const DRAFT = 'nz-trade-hub-quote-2';
 const FORM = 'quote-contact';
 const NOBODY: Contact = { name: '', phone: '', area: '', to: '', notes: '' };
 const COLS = { 3: 'grid-cols-3', 4: 'grid-cols-4', 5: 'grid-cols-5' };
@@ -118,6 +119,7 @@ export default function QuotePage() {
   const [fileLost, setFileLost] = useState(false);
   const timer = useRef<number>(undefined);
   const chatRef = useRef<HTMLDivElement>(null);
+  const priceRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   usePageHead(t('title_quote'), '/');
 
@@ -145,8 +147,13 @@ export default function QuotePage() {
     }
   }, [draft, status]);
 
+  // Down to the newest line, but never past the price: on a small phone its card fills the chat.
   useEffect(() => {
-    if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
+    const chat = chatRef.current;
+    if (chat) {
+      const end = chat.scrollHeight - chat.clientHeight;
+      chat.scrollTop = priceRef.current ? Math.min(end, priceRef.current.offsetTop - chat.offsetTop - 12) : end;
+    }
     if (!typing && next?.options) barRef.current?.focus({ preventScroll: true });
   }, [answers, typing, status, next]);
 
@@ -187,7 +194,8 @@ export default function QuotePage() {
       }
       const moving = service!.id === 'moving';
       if (moving) Object.assign(fields, { fromAddress: contact.area.trim(), toAddress: contact.to.trim() });
-      if (price) fields.estimate = priceText(price, t) + (price.per ? ` (${t(price.per)})` : '');
+      const covers = price && (price.per ? t(price.per) : moveText(price, t));
+      if (price) fields.estimate = priceText(price, t) + (covers ? ` (${covers})` : '');
       fields.language = lang === 'zh' ? '中文' : 'English';
 
       const saved = await submitForm({
@@ -274,7 +282,7 @@ export default function QuotePage() {
               {typing && <TypingBubble />}
               {!typing && next && (
                 <div key={next.name} className="space-y-3">
-                  {next === WHEN && <PriceCard estimate={price} />}
+                  {next === WHEN && <div ref={priceRef}><PriceCard estimate={price} /></div>}
                   <BotBubble>{t(next.ask)}</BotBubble>
                 </div>
               )}

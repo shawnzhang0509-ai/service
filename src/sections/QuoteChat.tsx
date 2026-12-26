@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Pencil } from 'lucide-react';
 import Logo from '@/sections/Logo';
 import { useLanguage } from '@/context/LanguageContext';
-import { priceText, type Estimate } from '@/lib/estimate';
+import { moveText, priceText, type Estimate } from '@/lib/estimate';
 
 const appear = 'animate-in fade-in slide-in-from-bottom-2 duration-300 motion-reduce:animate-none';
 
@@ -49,13 +49,15 @@ export function TypingBubble() {
 export function PriceCard({ estimate }: { estimate: Estimate | null }) {
   const { t } = useLanguage();
   if (!estimate) return <BotBubble>{t('price_none')}</BotBubble>;
+  const pays = moveText(estimate, t);
   return (
     <div className={`ml-10 max-w-md rounded-2xl bg-gradient-to-br from-teal-600 to-cyan-700 px-5 py-4 text-white shadow-md ${appear}`}>
       <p className="text-[15px] font-medium">
         {t('price_title')}
         {estimate.per && ` · ${t(estimate.per)}`}
       </p>
-      <p className="mt-1 text-[32px] font-bold leading-tight tabular-nums">{priceText(estimate, t)}</p>
+      <p className="mt-1 text-[clamp(24px,8vw,32px)] font-bold leading-tight tabular-nums">{priceText(estimate, t)}</p>
+      {pays && <p className="mt-1 break-keep text-[15px] font-medium">{pays}</p>}
       <p className="mt-2 text-sm leading-relaxed text-teal-50">
         {estimate.per === 'per_callout' && `${t('price_note_callout')} `}
         {t('price_note')}

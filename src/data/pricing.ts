@@ -3,7 +3,7 @@ import type { TKey } from '@/i18n/translations';
 /**
  * Rough prices shown in the quote chat and on /home: Auckland, NZD, GST included. Edit the numbers here.
  * A range is [low, high]; the provider confirms the final price.
- * From prices published by Auckland companies and NZ cost guides, read 2026-12-23; still to be checked with our providers.
+ * From prices published by Auckland companies and NZ cost guides, read 2026-12-23 (moving: 2026-12-26); still to be checked with our providers.
  */
 export type Range = [number, number];
 type Table = Partial<Record<TKey, Range>>;
@@ -51,12 +51,32 @@ export const PAINT_HOUSE: Grid = {
 /** Times the price, for the repairs before painting. */
 export const PAINT_CONDITION: Table = { cond_good: [1, 1], cond_worn: [1.05, 1.15], cond_bad: [1.2, 1.5], unsure: [1, 1.2] };
 
-/* Moving */
-export const MOVING: Grid = {
-  move_local: { move_few: [100, 300], move_1: [300, 650], move_2: [450, 950], move_3: [700, 1400], move_4p: [1000, 2400] },
-  move_far: { move_few: [400, 1200], move_1: [750, 2600], move_2: [1400, 3000], move_3: [1600, 4000], move_4p: [2500, 5500] },
+/* Moving in the same city: hours, times a truck and its movers by the hour, plus the call-out. */
+export interface Crew {
+  movers: 2 | 3;
+  hours: Range;
+}
+export const MOVERS_HOUR: Record<Crew['movers'], Range> = { 2: [135, 170], 3: [190, 230] };
+export const MOVERS_CALLOUT: Range = [80, 80];
+/** Hours with the truck at the door. Stairs, a lift or a long walk add `stairs` hours at each end. */
+export const MOVING_LOCAL: Partial<Record<TKey, Crew & { stairs: number }>> = {
+  move_few: { movers: 2, hours: [1.5, 2], stairs: 0.25 },
+  move_1: { movers: 2, hours: [2, 3], stairs: 0.5 },
+  move_2: { movers: 2, hours: [3, 4], stairs: 0.5 },
+  move_3: { movers: 3, hours: [4, 5.5], stairs: 1 },
+  move_4: { movers: 3, hours: [6, 8], stairs: 1 },
+  move_5p: { movers: 3, hours: [8, 10], stairs: 1 },
 };
-export const PACKING: Table = { move_few: [80, 200], move_1: [350, 800], move_2: [450, 1100], move_3: [600, 1650], move_4p: [900, 2600] };
+/* To another city, the whole move: within 3 hours' drive, further on the same island, or across Cook Strait. */
+export const MOVING_FAR: Grid = {
+  move_near: { move_few: [300, 500], move_1: [750, 1200], move_2: [1150, 1750], move_3: [1500, 2400], move_4: [2200, 3400], move_5p: [2800, 4300] },
+  move_long: { move_few: [350, 600], move_1: [1250, 2000], move_2: [1700, 2700], move_3: [2700, 4200], move_4: [3400, 5300], move_5p: [4200, 6600] },
+  move_island: { move_few: [450, 750], move_1: [1700, 2700], move_2: [2500, 4000], move_3: [4200, 6600], move_4: [5300, 8400], move_5p: [6500, 10200] },
+};
+/** Packing by the movers, boxes included. */
+export const PACKING: Table = {
+  move_few: [120, 180], move_1: [550, 800], move_2: [750, 1100], move_3: [1050, 1500], move_4: [1400, 2100], move_5p: [1750, 2600],
+};
 
 /* Furniture: each piece, then times how many. */
 export const FURNITURE: Table = {
