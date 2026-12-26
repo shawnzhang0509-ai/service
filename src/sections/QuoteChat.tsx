@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Pencil } from 'lucide-react';
 import Logo from '@/sections/Logo';
 import { useLanguage } from '@/context/LanguageContext';
-import { moveLines, priceText, type Estimate } from '@/lib/estimate';
+import { priceLines, priceText, type Estimate } from '@/lib/estimate';
 
 const appear = 'animate-in fade-in slide-in-from-bottom-2 duration-300 motion-reduce:animate-none';
 
@@ -56,7 +56,7 @@ export function PriceCard({ estimate }: { estimate: Estimate | null }) {
         {estimate.per && ` · ${t(estimate.per)}`}
       </p>
       <p className="mt-1 text-[clamp(24px,7.8vw,32px)] font-bold leading-tight tabular-nums">{priceText(estimate, t)}</p>
-      {moveLines(estimate, t).map((line) => <p key={line} className="mt-1 break-keep text-[15px] font-medium">{line}</p>)}
+      {priceLines(estimate, t).map((line) => <p key={line} className="mt-1 break-keep text-[15px] font-medium">{line}</p>)}
       <p className="mt-2 text-sm leading-relaxed text-teal-50">
         {estimate.per === 'per_callout' && `${t('price_note_callout')} `}
         {t('price_note')}

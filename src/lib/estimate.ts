@@ -11,11 +11,11 @@ export interface Estimate {
   andUp?: boolean;
   /** A move charged by the hour: who comes, and for how long. */
   crew?: Crew;
-  /** What else to say under a move's price. */
+  /** What else to say under the price. */
   notes?: TKey[];
 }
 
-const BEDROOMS: Partial<Record<TKey, number>> = { n1: 1, n2: 2, n3: 3, n4: 4, n5p: 5 };
+const COUNT: Partial<Record<TKey, number>> = { n1: 1, n2: 2, n3: 3, n4: 4, n5: 5, n5p: 5, n6: 6, n7: 7, n8: 8, n9: 9, n10p: 10 };
 const HARD_ENDS: Partial<Record<TKey, number>> = { stairs_none: 0, stairs_one: 1, stairs_both: 2 };
 
 const plus = ([a, b]: Range, [c, d]: Range = [0, 0], times = 1): Range => [a + c * times, b + d * times];
@@ -29,6 +29,12 @@ const round = (n: number) => {
 /** One tapped answer as the key into a price table. */
 const key = (a: Answers, name: string) => a[name] as TKey;
 
+/** So many of the same on one visit; "10+" has no top end. */
+const several = (a: Answers, first: Range, next: Range): Estimate => ({
+  range: plus(first, next, (COUNT[key(a, 'itemCount')] ?? 1) - 1),
+  andUp: a.itemCount === 'n10p',
+});
+
 const byService: Record<string, (a: Answers) => Estimate | null> = {
   cleaning(a) {
     const beds = key(a, 'bedroomCount');
@@ -38,7 +44,7 @@ const byService: Record<string, (a: Answers) => Estimate | null> = {
     if (a.cleaningType === 'clean_regular') return { range: plus(base, price.REGULAR_BATHROOMS[baths]), per: 'per_visit' };
     let range = plus(base, price.CLEANING_BATHROOMS[baths]);
     for (const extra of (a.specialServices ?? []) as TKey[]) {
-      range = extra === 'extra_carpet' ? plus(range, price.CARPET_PER_BEDROOM, BEDROOMS[beds]) : plus(range, price.CLEANING_EXTRAS[extra]);
+      range = extra === 'extra_carpet' ? plus(range, price.CARPET_PER_BEDROOM, COUNT[beds]) : plus(range, price.CLEANING_EXTRAS[extra]);
     }
     return { range };
   },
@@ -47,7 +53,7 @@ const byService: Record<string, (a: Answers) => Estimate | null> = {
     const job = key(a, 'issueType');
     const fix = key(a, 'repairOrReplace');
     const range = job === 'plumb_toilet' ? price.TOILET[fix]
-      : job === 'plumb_hot' && fix === 'fix_replace' ? price.HOT_WATER_NEW
+      : job === 'plumb_hot' && fix === 'fix_replace' ? price.HOT_WATER_NEW[key(a, 'hotWaterType')]
       : price.PLUMBING[job];
     return range ? { range } : { range: price.CALLOUT.plumbing, per: 'per_callout' };
   },
@@ -55,18 +61,26 @@ const byService: Record<string, (a: Answers) => Estimate | null> = {
   electrical(a) {
     const job = key(a, 'projectType');
     if (job === 'elec_ev') return null; // depends on the wiring from the switchboard to the car
-    const count = key(a, 'itemCount');
-    const range = job === 'elec_light' ? price.LIGHTS[count] : job === 'elec_socket' ? price.SOCKETS[count] : price.ELECTRICAL[job];
+    const each = job === 'elec_light' ? price.LIGHTS : job === 'elec_socket' ? price.SOCKETS[key(a, 'socketJob')] : undefined;
+    if (each) return several(a, each.first, each.next);
+    const range = job === 'elec_board' ? price.SWITCHBOARD[key(a, 'bedroomCount')] : price.ELECTRICAL[job];
     return range ? { range } : { range: price.CALLOUT.electrical, per: 'per_callout' };
   },
 
   painting(a) {
     const area = key(a, 'paintArea');
-    const range = area === 'paint_room' ? price.PAINT_ROOM
-      : area === 'paint_rooms' ? plus(price.PAINT_ROOM, price.PAINT_NEXT_ROOM, (BEDROOMS[key(a, 'roomCount')] ?? 2) - 1)
-      : area === 'paint_deck' ? price.PAINT_DECK
+    let range = area === 'paint_room' ? price.PAINT_ROOM
+      : area === 'paint_rooms' ? plus(price.PAINT_ROOM, price.PAINT_NEXT_ROOM, (COUNT[key(a, 'roomCount')] ?? 2) - 1)
+      : area === 'paint_deck' ? price.PAINT_DECK[key(a, 'deckSize')]
       : price.PAINT_HOUSE[area]?.[key(a, 'bedroomCount')];
-    return range ? { range: by(range, price.PAINT_CONDITION[key(a, 'surfaceCondition')]) } : null;
+    if (!range) return null;
+    const notes: TKey[] = [];
+    if (area === 'paint_roof' && a.roofType === 'roof_tile') range = by(range, price.PAINT_TILE_ROOF);
+    if (a.storeys === 'storeys_2') {
+      if (area === 'paint_outside') range = by(range, price.PAINT_TWO_STOREYS);
+      notes.push(area === 'paint_outside' ? 'scaffold_in' : 'scaffold_extra');
+    }
+    return { range: by(range, price.PAINT_CONDITION[key(a, 'surfaceCondition')]), notes };
   },
 
   moving(a) {
@@ -85,7 +99,7 @@ const byService: Record<string, (a: Answers) => Estimate | null> = {
 
   furniture(a) {
     const each = price.FURNITURE[key(a, 'furnitureType')];
-    return each ? { range: by(each, price.FURNITURE_COUNT[key(a, 'itemCount')]) } : null;
+    return each ? several(a, each, by(each, [price.FURNITURE_NEXT, price.FURNITURE_NEXT])) : null;
   },
 
   fence(a) {
@@ -93,12 +107,16 @@ const byService: Record<string, (a: Answers) => Estimate | null> = {
       const range = price.FENCE_REPAIR[key(a, 'damageLevel')];
       return range ? { range } : null;
     }
-    const metre = price.FENCE_METRE[key(a, 'fenceType')];
-    if (!metre) return null;
+    // not sure: the price of the usual fence, and the notes say so
+    const metre = price.FENCE_METRE[key(a, 'fenceType')] ?? price.FENCE_METRE.fence_timber!;
     const built = by(metre, price.FENCE_HEIGHT[key(a, 'fenceHeight')]);
-    const range = a.serviceType === 'fence_new' ? built : plus(built, a.serviceType === 'fence_replace' ? price.FENCE_TAKE_DOWN : [0, price.FENCE_TAKE_DOWN[1]]);
+    const range = a.serviceType === 'fence_replace' ? plus(built, price.FENCE_TAKE_DOWN) : built;
+    const notes: TKey[] = [];
+    if (a.fenceType === 'unsure') notes.push('fence_as_timber');
+    if (a.fenceHeight === 'unsure') notes.push('fence_as_normal');
+    if (a.serviceType === 'unsure') notes.push('take_down_extra');
     const metres = price.FENCE_LENGTH[key(a, 'totalLength')];
-    return metres ? { range: by(range, [metres, metres]), andUp: a.totalLength === 'len_40' } : { range, per: 'per_metre' };
+    return metres ? { range: by(range, [metres, metres]), andUp: a.totalLength === 'len_40', notes } : { range, per: 'per_metre', notes };
   },
 };
 
@@ -116,8 +134,8 @@ export const priceText = ({ range: [low, high], andUp }: Estimate, t: (key: TKey
 /** Out to the half hour: 1.75–2.25 is said as 1.5–2.5. */
 const halves = ([a, b]: Range) => `${Math.floor(a * 2) / 2}–${Math.ceil(b * 2) / 2}`;
 
-/** What a move's price pays for, a line each: "3 movers + truck, about 5–7 hours", then the notes. */
-export const moveLines = ({ crew, notes = [] }: Estimate, t: (key: TKey) => string): string[] => [
+/** What the price pays for, a line each: "3 movers + truck, about 5–7 hours", then the notes. */
+export const priceLines = ({ crew, notes = [] }: Estimate, t: (key: TKey) => string): string[] => [
   ...(crew ? [t(crew.movers === 2 ? 'crew_2' : 'crew_3').replace('{h}', halves(crew.hours))] : []),
   ...notes.map((note) => t(note)),
 ];
