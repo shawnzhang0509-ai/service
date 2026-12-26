@@ -11,6 +11,8 @@ export interface Estimate {
   andUp?: boolean;
   /** A move charged by the hour: who comes, and for how long. */
   crew?: Crew;
+  /** A few things to another city go on a truck with other people's. */
+  shared?: boolean;
   /** Packing is in the price. */
   packing?: boolean;
 }
@@ -76,7 +78,7 @@ const byService: Record<string, (a: Answers) => Estimate | null> = {
     const range = crew ? plus(by(crew.hours, price.MOVERS_HOUR[crew.movers]), price.MOVERS_CALLOUT) : price.MOVING_FAR[key(a, 'moveType')]?.[size];
     if (!range) return null;
     const packing = a.needPacking === 'pack_yes';
-    return { range: packing ? plus(range, price.PACKING[size]) : range, crew, packing };
+    return { range: packing ? plus(range, price.PACKING[size]) : range, crew, shared: !crew && size === 'move_few', packing };
   },
 
   furniture(a) {
@@ -111,9 +113,9 @@ export const priceText = ({ range: [low, high], andUp }: Estimate, t: (key: TKey
 
 const halves = (hours: number) => Math.round(hours * 2) / 2;
 
-/** What a move's price pays for: "3 movers + truck, about 6–8 hours · Packing and boxes included". */
-export const moveText = ({ crew, packing }: Estimate, t: (key: TKey) => string) =>
-  [
-    crew && t(crew.movers === 2 ? 'crew_2' : 'crew_3').replace('{h}', crew.hours.map(halves).join('–')),
-    packing && t('packing_in'),
-  ].filter(Boolean).join(' · ');
+/** What a move's price pays for, a line each: "3 movers + truck, about 6–8 hours", then the packing. */
+export const moveLines = ({ crew, shared, packing }: Estimate, t: (key: TKey) => string): string[] => [
+  ...(crew ? [t(crew.movers === 2 ? 'crew_2' : 'crew_3').replace('{h}', crew.hours.map(halves).join('–'))] : []),
+  ...(shared ? [t('truck_shared')] : []),
+  ...(packing ? [t('packing_in')] : []),
+];
