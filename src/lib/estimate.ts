@@ -11,10 +11,8 @@ export interface Estimate {
   andUp?: boolean;
   /** A move charged by the hour: who comes, and for how long. */
   crew?: Crew;
-  /** A few things to another city go on a truck with other people's. */
-  shared?: boolean;
-  /** Packing is in the price. */
-  packing?: boolean;
+  /** What else to say under a move's price. */
+  notes?: TKey[];
 }
 
 const BEDROOMS: Partial<Record<TKey, number>> = { n1: 1, n2: 2, n3: 3, n4: 4, n5p: 5 };
@@ -78,7 +76,11 @@ const byService: Record<string, (a: Answers) => Estimate | null> = {
     const range = crew ? plus(by(crew.hours, price.MOVERS_HOUR[crew.movers]), price.MOVERS_CALLOUT) : price.MOVING_FAR[key(a, 'moveType')]?.[size];
     if (!range) return null;
     const packing = a.needPacking === 'pack_yes';
-    return { range: packing ? plus(range, price.PACKING[size]) : range, crew, shared: !crew && size === 'move_few', packing };
+    const notes: TKey[] = [];
+    if (!crew && size === 'move_few') notes.push('truck_shared');
+    if (a.moveType === 'move_island') notes.push('to_christchurch');
+    if (packing) notes.push('packing_in');
+    return { range: packing ? plus(range, price.PACKING[size]) : range, crew, notes };
   },
 
   furniture(a) {
@@ -114,9 +116,8 @@ export const priceText = ({ range: [low, high], andUp }: Estimate, t: (key: TKey
 /** Out to the half hour: 1.75–2.25 is said as 1.5–2.5. */
 const halves = ([a, b]: Range) => `${Math.floor(a * 2) / 2}–${Math.ceil(b * 2) / 2}`;
 
-/** What a move's price pays for, a line each: "3 movers + truck, about 5–7 hours", then the packing. */
-export const moveLines = ({ crew, shared, packing }: Estimate, t: (key: TKey) => string): string[] => [
+/** What a move's price pays for, a line each: "3 movers + truck, about 5–7 hours", then the notes. */
+export const moveLines = ({ crew, notes = [] }: Estimate, t: (key: TKey) => string): string[] => [
   ...(crew ? [t(crew.movers === 2 ? 'crew_2' : 'crew_3').replace('{h}', halves(crew.hours))] : []),
-  ...(shared ? [t('truck_shared')] : []),
-  ...(packing ? [t('packing_in')] : []),
+  ...notes.map((note) => t(note)),
 ];

@@ -67,11 +67,11 @@ export const MOVING_LOCAL: Partial<Record<TKey, Crew & { stairs: number }>> = {
   move_4: { movers: 3, hours: [5, 7], stairs: 1 },
   move_5p: { movers: 3, hours: [8, 10], stairs: 1 },
 };
-/* To another city, the whole move: 1–3 hours' drive, further on the same island, or across Cook Strait. */
+/* To another city, the whole move: 1–3 hours' drive, further on the same island, or across Cook Strait (to Christchurch). */
 export const MOVING_FAR: Grid = {
-  move_near: { move_few: [300, 500], move_1: [750, 1200], move_2: [1150, 1750], move_3: [1500, 2400], move_4: [2200, 3400], move_5p: [2800, 4300] },
-  move_long: { move_few: [350, 600], move_1: [1250, 2000], move_2: [1700, 2700], move_3: [2700, 4200], move_4: [3400, 5300], move_5p: [4200, 6600] },
-  move_island: { move_few: [450, 750], move_1: [1700, 2700], move_2: [2500, 4000], move_3: [4200, 6600], move_4: [5300, 8400], move_5p: [6500, 10200] },
+  move_near: { move_few: [300, 500], move_1: [850, 1350], move_2: [1150, 1750], move_3: [1500, 2400], move_4: [2200, 3400], move_5p: [2800, 4300] },
+  move_long: { move_few: [350, 600], move_1: [1250, 2000], move_2: [1900, 3000], move_3: [2700, 4200], move_4: [3400, 5300], move_5p: [4200, 6600] },
+  move_island: { move_few: [400, 650], move_1: [1700, 2700], move_2: [2500, 4000], move_3: [4200, 6600], move_4: [5300, 8400], move_5p: [6500, 10200] },
 };
 /** Packing by the movers, boxes included. */
 export const PACKING: Table = {
