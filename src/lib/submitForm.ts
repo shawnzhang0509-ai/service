@@ -14,7 +14,7 @@ const GOOGLE_SCRIPT_URL =
   import.meta.env.VITE_GOOGLE_SCRIPT_URL ??
   'https://script.google.com/macros/s/AKfycbzRFtg2TDJ-YXr8svJfb7aYzec3BlSVMe6zVJqAN01xALCUOCASdaJstv2C5c-HageJ/exec';
 
-/** brain's 收件箱 (connect_web, workspace NZ Trade Hub): the key is public, it only says which form. */
+/** brain's 客户 page (connect_web, workspace NZ Trade Hub): the key is public, it only says which form. */
 const BRAIN = {
   url: import.meta.env.VITE_BRAIN_URL ?? 'https://brain.protontech.co.nz/api/webhooks/web/17',
   key: import.meta.env.VITE_BRAIN_KEY ?? 'z6gf7AoL2g_ErCfvl-ozYhyn_CTgFAwu',
@@ -93,6 +93,6 @@ export async function submitForm(form: FormPayload, file?: Attachment | null, on
     file ? { ...form, fields: { attachment: `${file.fileName}（${where}没有就是没传上，请客人再发）`, ...form.fields } } : form;
   const ticket = sendToBrain(named('下面'));
   const uploaded = !file || sendFile(ticket, file, onUpload);
-  await sendToSheet(named('在 brain 收件箱看，那里'));
+  await sendToSheet(named('在 brain「客户」看，那里'));
   return uploaded;
 }
