@@ -2,7 +2,7 @@
 module.exports = {
   darkMode: ["class"],
   // No page uses components/ui, and its classes were two thirds of the CSS. Drop the '!' entry if one ever does.
-  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}', '!./src/components/ui/**'],
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}', '!./src/components/ui/**', './seo/**/*.tsx'],
   // On a phone a tapped button would otherwise keep its hover colour
   future: { hoverOnlyWhenSupported: true },
   theme: {
