@@ -16,6 +16,8 @@ import type { SitePhotoPayload } from '@/types';
 interface Draft {
   answers: Answers;
   contact: Contact;
+  /** The price page that sent them here, "painting/mt-eden". */
+  from?: string;
 }
 
 /** New name when an answer is renamed or taken out: an old draft would show it as code. */
@@ -24,15 +26,16 @@ const FORM = 'quote-contact';
 const NOBODY: Contact = { name: '', phone: '', area: '', to: '', notes: '' };
 const COLS = { 3: 'grid-cols-3', 4: 'grid-cols-4', 5: 'grid-cols-5' };
 
-/** Where they left off in this tab, unless a link asks for another service (/?category=moving). */
-function openDraft(asked: string | null): Draft {
+/** Where they left off in this tab, unless a link asks for another service (/?category=moving&from=moving/ponsonby). */
+function openDraft(asked: string | null, link: string | null): Draft {
   let saved: Draft = { answers: {}, contact: NOBODY };
   try {
     const old = JSON.parse(sessionStorage.getItem(DRAFT) ?? '{}');
-    if (getService(old.answers?.category)) saved = { answers: old.answers, contact: { ...NOBODY, ...old.contact } };
+    if (getService(old.answers?.category)) saved = { ...old, contact: { ...NOBODY, ...old.contact } };
   } catch {
     // nothing saved, or a private window
   }
+  if (link && /^[a-z]+\/[a-z-]+$/.test(link)) saved.from = link;
   return getService(asked) && saved.answers.category !== asked ? { ...saved, answers: { category: asked! } } : saved;
 }
 
@@ -111,7 +114,7 @@ function AnswerBar({ q, onAnswer }: { q: Question; onAnswer: (value: string | st
 export default function QuotePage() {
   const { t, lang } = useLanguage();
   const [params, setParams] = useSearchParams();
-  const [draft, setDraft] = useState<Draft>(() => openDraft(params.get('category')));
+  const [draft, setDraft] = useState<Draft>(() => openDraft(params.get('category'), params.get('from')));
   const [media, setMedia] = useState<SitePhotoPayload | null>(null);
   const [typing, setTyping] = useState(false);
   const [status, setStatus] = useState<'asking' | 'sending' | 'failed' | 'sent'>('asking');
@@ -135,6 +138,7 @@ export default function QuotePage() {
   useEffect(() => {
     if (!params.has('category')) return;
     params.delete('category');
+    params.delete('from');
     setParams(params, { replace: true });
   }, [params, setParams]);
 
@@ -196,6 +200,7 @@ export default function QuotePage() {
       if (moving) Object.assign(fields, { fromAddress: contact.area.trim(), toAddress: contact.to.trim() });
       const covers = price && (price.per ? t(price.per) : priceLines(price, t).join(' · '));
       if (price) fields.estimate = priceText(price, t) + (covers ? ` (${covers})` : '');
+      if (draft.from) fields.pricePage = draft.from;
       fields.language = lang === 'zh' ? '中文' : 'English';
 
       const saved = await submitForm({
@@ -224,7 +229,7 @@ export default function QuotePage() {
 
   const restart = () => {
     changeMedia(null);
-    setDraft({ answers: {}, contact: { ...contact, notes: '' } });
+    setDraft({ ...draft, answers: {}, contact: { ...contact, notes: '' } });
     setStatus('asking');
   };
 

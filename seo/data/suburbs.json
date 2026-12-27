@@ -1,0 +1,601 @@
+{
+ "read": "2026-12-27",
+ "suburbs": {
+  "papatoetoe": {
+   "name": "Papatoetoe",
+   "people": 30879,
+   "homes": 8781,
+   "house": 62,
+   "joined": 37,
+   "beds": [
+    8,
+    31,
+    35,
+    17,
+    10
+   ],
+   "rented": 56,
+   "gasHeat": 8,
+   "character": 0,
+   "areas": [
+    "Papatoetoe Central East",
+    "Papatoetoe Central West",
+    "Papatoetoe East",
+    "Papatoetoe North West",
+    "Papatoetoe West",
+    "Papatoetoe North",
+    "Papatoetoe South West",
+    "Papatoetoe South",
+    "Papatoetoe North East"
+   ],
+   "near": [
+    "otara",
+    "otahuhu",
+    "mangere"
+   ]
+  },
+  "mt-roskill": {
+   "name": "Mt Roskill",
+   "people": 29100,
+   "homes": 9015,
+   "house": 74,
+   "joined": 26,
+   "beds": [
+    7,
+    23,
+    37,
+    22,
+    11
+   ],
+   "rented": 49,
+   "gasHeat": 10,
+   "character": 2,
+   "areas": [
+    "Mount Roskill Central South",
+    "Mount Roskill South",
+    "Mount Roskill North",
+    "Mount Roskill West",
+    "Mount Roskill Central North",
+    "Mount Roskill Central East",
+    "Mount Roskill South East",
+    "Mount Roskill North East",
+    "Mount Roskill White Swan",
+    "Mount Roskill Nirvana"
+   ],
+   "near": [
+    "blockhouse-bay",
+    "mt-eden",
+    "epsom"
+   ]
+  },
+  "mangere": {
+   "name": "Māngere",
+   "people": 27627,
+   "homes": 6369,
+   "house": 81,
+   "joined": 18,
+   "beds": [
+    5,
+    15,
+    40,
+    26,
+    14
+   ],
+   "rented": 57,
+   "gasHeat": 7,
+   "character": 0,
+   "areas": [
+    "Māngere South East",
+    "Māngere Mountain View",
+    "Māngere Central",
+    "Māngere North",
+    "Māngere South",
+    "Māngere Mascot",
+    "Māngere West",
+    "Māngere East"
+   ],
+   "near": [
+    "papatoetoe",
+    "otahuhu"
+   ]
+  },
+  "mt-wellington": {
+   "name": "Mt Wellington",
+   "people": 26154,
+   "homes": 8490,
+   "house": 59,
+   "joined": 41,
+   "beds": [
+    8,
+    31,
+    39,
+    16,
+    5
+   ],
+   "rented": 55,
+   "gasHeat": 5,
+   "character": 0,
+   "areas": [
+    "Mount Wellington North West",
+    "Mount Wellington West",
+    "Mount Wellington Central",
+    "Mount Wellington North East",
+    "Mount Wellington South West",
+    "Mount Wellington East",
+    "Mount Wellington South East",
+    "Mount Wellington Ferndale",
+    "Mount Wellington Hamlin"
+   ],
+   "near": [
+    "otahuhu",
+    "remuera"
+   ]
+  },
+  "remuera": {
+   "name": "Remuera",
+   "people": 25458,
+   "homes": 8880,
+   "house": 71,
+   "joined": 29,
+   "beds": [
+    5,
+    16,
+    33,
+    32,
+    15
+   ],
+   "rented": 29,
+   "gasHeat": 33,
+   "character": 13,
+   "areas": [
+    "Remuera Waitaramoa",
+    "Remuera Waiatarua",
+    "Remuera South",
+    "Remuera North",
+    "Remuera Abbotts Park",
+    "Remuera Waiata",
+    "Remuera East",
+    "Remuera West"
+   ],
+   "near": [
+    "epsom",
+    "mt-eden",
+    "mt-wellington"
+   ]
+  },
+  "henderson": {
+   "name": "Henderson",
+   "people": 23979,
+   "homes": 7980,
+   "house": 68,
+   "joined": 31,
+   "beds": [
+    8,
+    26,
+    44,
+    17,
+    6
+   ],
+   "rented": 48,
+   "gasHeat": 5,
+   "character": 0,
+   "areas": [
+    "Henderson Central",
+    "Henderson Lincoln East",
+    "Henderson Lincoln South",
+    "Henderson East",
+    "Henderson West",
+    "Henderson Lincoln West",
+    "Henderson Larnoch",
+    "Henderson North East",
+    "Henderson North"
+   ],
+   "near": [
+    "te-atatu-south",
+    "te-atatu-peninsula",
+    "glen-eden"
+   ]
+  },
+  "papakura": {
+   "name": "Papakura",
+   "people": 23304,
+   "homes": 7014,
+   "house": 76,
+   "joined": 23,
+   "beds": [
+    5,
+    23,
+    47,
+    18,
+    6
+   ],
+   "rented": 55,
+   "gasHeat": 6,
+   "character": 0,
+   "areas": [
+    "Papakura Central",
+    "Papakura North",
+    "Papakura Massey Park",
+    "Papakura Eastburn",
+    "Papakura East",
+    "Papakura West",
+    "Papakura North East",
+    "Papakura Kelvin"
+   ],
+   "near": [
+    "takanini"
+   ]
+  },
+  "avondale": {
+   "name": "Avondale",
+   "people": 20379,
+   "homes": 6492,
+   "house": 70,
+   "joined": 30,
+   "beds": [
+    8,
+    24,
+    42,
+    18,
+    8
+   ],
+   "rented": 51,
+   "gasHeat": 8,
+   "character": 0,
+   "areas": [
+    "Avondale South (Auckland)",
+    "Avondale Central (Auckland)",
+    "Avondale Rosebank (Auckland)",
+    "Avondale North West (Auckland)",
+    "Avondale West (Auckland)",
+    "Avondale North East (Auckland)"
+   ],
+   "near": [
+    "new-lynn",
+    "blockhouse-bay",
+    "mt-roskill"
+   ]
+  },
+  "glen-eden": {
+   "name": "Glen Eden",
+   "people": 19593,
+   "homes": 6579,
+   "house": 79,
+   "joined": 21,
+   "beds": [
+    7,
+    17,
+    52,
+    18,
+    6
+   ],
+   "rented": 39,
+   "gasHeat": 6,
+   "character": 0,
+   "areas": [
+    "Glen Eden North",
+    "Glen Eden Central",
+    "Glen Eden Rosier",
+    "Glen Eden West",
+    "Glen Eden Konini",
+    "Glen Eden Woodglen"
+   ],
+   "near": [
+    "new-lynn",
+    "avondale",
+    "henderson"
+   ]
+  },
+  "takanini": {
+   "name": "Takanini",
+   "people": 19374,
+   "homes": 5541,
+   "house": 74,
+   "joined": 26,
+   "beds": [
+    4,
+    15,
+    40,
+    35,
+    7
+   ],
+   "rented": 43,
+   "gasHeat": 9,
+   "character": 0,
+   "areas": [
+    "Takanini North",
+    "Takanini East",
+    "Takanini Central",
+    "Takanini South East",
+    "Takanini South",
+    "Takanini West",
+    "Takanini McLennan"
+   ],
+   "near": [
+    "papakura"
+   ]
+  },
+  "new-lynn": {
+   "name": "New Lynn",
+   "people": 17790,
+   "homes": 6339,
+   "house": 59,
+   "joined": 40,
+   "beds": [
+    10,
+    31,
+    41,
+    13,
+    4
+   ],
+   "rented": 51,
+   "gasHeat": 7,
+   "character": 0,
+   "areas": [
+    "New Lynn Central",
+    "New Lynn South East",
+    "New Lynn North",
+    "New Lynn Central South",
+    "New Lynn Seabrook",
+    "New Lynn North West",
+    "New Lynn South"
+   ],
+   "near": [
+    "blockhouse-bay",
+    "avondale",
+    "glen-eden"
+   ]
+  },
+  "glenfield": {
+   "name": "Glenfield",
+   "people": 16731,
+   "homes": 5400,
+   "house": 76,
+   "joined": 24,
+   "beds": [
+    5,
+    20,
+    47,
+    20,
+    9
+   ],
+   "rented": 42,
+   "gasHeat": 8,
+   "character": 0,
+   "areas": [
+    "Glenfield South West",
+    "Glenfield Central",
+    "Glenfield West",
+    "Glenfield North",
+    "Glenfield East"
+   ],
+   "near": []
+  },
+  "epsom": {
+   "name": "Epsom",
+   "people": 15786,
+   "homes": 5166,
+   "house": 61,
+   "joined": 39,
+   "beds": [
+    9,
+    22,
+    25,
+    27,
+    18
+   ],
+   "rented": 40,
+   "gasHeat": 27,
+   "character": 24,
+   "areas": [
+    "Epsom East",
+    "Epsom Central-North",
+    "Epsom North",
+    "Epsom Central-South",
+    "Epsom South"
+   ],
+   "near": [
+    "mt-eden",
+    "remuera",
+    "mt-roskill"
+   ]
+  },
+  "te-atatu-south": {
+   "name": "Te Atatū South",
+   "people": 15336,
+   "homes": 5013,
+   "house": 78,
+   "joined": 21,
+   "beds": [
+    5,
+    21,
+    44,
+    21,
+    9
+   ],
+   "rented": 44,
+   "gasHeat": 5,
+   "character": 0,
+   "areas": [
+    "Te Atatū South-North",
+    "Te Atatū South-McLeod South",
+    "Te Atatū South-Central",
+    "Te Atatū South-Edmonton",
+    "Te Atatū South-McLeod North"
+   ],
+   "near": [
+    "henderson",
+    "te-atatu-peninsula",
+    "avondale"
+   ]
+  },
+  "mt-eden": {
+   "name": "Mt Eden",
+   "people": 14862,
+   "homes": 5202,
+   "house": 51,
+   "joined": 49,
+   "beds": [
+    20,
+    27,
+    22,
+    21,
+    10
+   ],
+   "rented": 47,
+   "gasHeat": 21,
+   "character": 17,
+   "areas": [
+    "Mount Eden North",
+    "Mount Eden South",
+    "Mount Eden West",
+    "Mount Eden East",
+    "Mount Eden North East"
+   ],
+   "near": [
+    "epsom",
+    "ponsonby",
+    "mt-roskill"
+   ]
+  },
+  "otahuhu": {
+   "name": "Ōtāhuhu",
+   "people": 14631,
+   "homes": 4332,
+   "house": 54,
+   "joined": 46,
+   "beds": [
+    18,
+    32,
+    30,
+    15,
+    5
+   ],
+   "rented": 69,
+   "gasHeat": 7,
+   "character": 2,
+   "areas": [
+    "Ōtāhuhu Central",
+    "Ōtāhuhu South West",
+    "Ōtāhuhu South",
+    "Ōtāhuhu East",
+    "Ōtāhuhu North West",
+    "Ōtāhuhu North East"
+   ],
+   "near": [
+    "otara",
+    "papatoetoe",
+    "mt-wellington"
+   ]
+  },
+  "te-atatu-peninsula": {
+   "name": "Te Atatū Peninsula",
+   "people": 14451,
+   "homes": 4875,
+   "house": 79,
+   "joined": 20,
+   "beds": [
+    5,
+    20,
+    45,
+    21,
+    9
+   ],
+   "rented": 40,
+   "gasHeat": 8,
+   "character": 0,
+   "areas": [
+    "Te Atatū Peninsula East",
+    "Te Atatū Peninsula West",
+    "Te Atatū Peninsula Central",
+    "Te Atatū Peninsula North West"
+   ],
+   "near": [
+    "te-atatu-south",
+    "henderson"
+   ]
+  },
+  "otara": {
+   "name": "Ōtara",
+   "people": 14214,
+   "homes": 3093,
+   "house": 76,
+   "joined": 24,
+   "beds": [
+    9,
+    14,
+    48,
+    17,
+    11
+   ],
+   "rented": 73,
+   "gasHeat": 6,
+   "character": 0,
+   "areas": [
+    "Ōtara West",
+    "Ōtara Central",
+    "Ōtara East",
+    "Ōtara South",
+    "Ōtara South West"
+   ],
+   "near": [
+    "papatoetoe",
+    "otahuhu"
+   ]
+  },
+  "blockhouse-bay": {
+   "name": "Blockhouse Bay",
+   "people": 13110,
+   "homes": 4110,
+   "house": 78,
+   "joined": 21,
+   "beds": [
+    8,
+    15,
+    39,
+    25,
+    13
+   ],
+   "rented": 38,
+   "gasHeat": 9,
+   "character": 0,
+   "areas": [
+    "Blockhouse Bay South",
+    "Blockhouse Bay Central",
+    "Blockhouse Bay North",
+    "Blockhouse Bay East",
+    "Blockhouse Bay North East"
+   ],
+   "near": [
+    "new-lynn",
+    "avondale",
+    "mt-roskill"
+   ]
+  },
+  "ponsonby": {
+   "name": "Ponsonby",
+   "people": 5286,
+   "homes": 2067,
+   "house": 71,
+   "joined": 29,
+   "beds": [
+    14,
+    19,
+    41,
+    21,
+    5
+   ],
+   "rented": 40,
+   "gasHeat": 32,
+   "character": 46,
+   "areas": [
+    "Ponsonby East",
+    "Ponsonby West"
+   ],
+   "near": [
+    "mt-eden",
+    "epsom"
+   ]
+  }
+ }
+}
