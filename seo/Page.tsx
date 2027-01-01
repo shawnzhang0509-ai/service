@@ -218,6 +218,7 @@ export default function Page({ p }: { p: PageData }) {
         {/* "<" escaped, so no text can close the tag */}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structured(p)).replace(/</g, '\\u003c') }} />
         <script defer src="/_vercel/insights/script.js" />
+        <script defer src="/seen.js" data-page={p.url} />
       </head>
       <body>
         <div className="flex min-h-dvh flex-col bg-white">

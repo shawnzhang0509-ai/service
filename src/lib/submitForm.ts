@@ -20,6 +20,13 @@ const BRAIN = {
   key: import.meta.env.VITE_BRAIN_KEY ?? 'z6gf7AoL2g_ErCfvl-ozYhyn_CTgFAwu',
 };
 
+declare global {
+  interface Window {
+    /** public/seen.js: a page looked at or a button tapped, for brain's visit numbers. */
+    seen?: (b: { page?: string; act?: string }) => void;
+  }
+}
+
 /** brain answers in a blink. If it doesn't, the customer isn't kept waiting for the sake of a photo. */
 const TICKET_MS = 15_000;
 
@@ -94,5 +101,6 @@ export async function submitForm(form: FormPayload, file?: Attachment | null, on
   const ticket = sendToBrain(named('下面'));
   const uploaded = !file || sendFile(ticket, file, onUpload);
   await sendToSheet(named('在 brain「客户」看，那里'));
+  window.seen?.({ act: form.type === 'provider' ? '师傅报名成功' : '报价发出成功' });
   return uploaded;
 }
