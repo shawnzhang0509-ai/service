@@ -19,8 +19,11 @@ function Page() {
   )
 }
 
+/** The names on brain's 网站访问 card. */
+const PAGES: Record<string, string> = { '/': '问报价', '/quote': '问报价', '/home': '首页', '/provider': '师傅入驻', '/privacy': '隐私政策' }
+
 export default function App() {
-  const { hash, key } = useLocation()
+  const { hash, key, pathname } = useLocation()
   const how = useNavigationType()
 
   // A link opens its page at the top, or at the part it points to. Back and forward keep their place.
@@ -28,6 +31,10 @@ export default function App() {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
     else if (how !== 'POP') window.scrollTo(0, 0)
   }, [key, hash, how])
+
+  useEffect(() => {
+    window.seen?.({ page: PAGES[pathname.replace(/(.)\/$/, '$1')] ?? '找不到的页面' })
+  }, [pathname])
 
   return (
     <>
